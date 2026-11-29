@@ -3884,7 +3884,11 @@ function signedEur0(x){
 const sgn=n=>(n>=0?'+':'−');
 const pctv=(n,d)=>(n>=0?'+':'−')+nf(Math.abs(n),d==null?2:d)+'%';
 const qtyf=n=>Number(n||0).toLocaleString('it-IT',{maximumFractionDigits:6});
-const todayISO=()=>new Date().toISOString().slice(0,10);
+/* Oggi nella data locale del dispositivo, "AAAA-MM-GG": la data proposta nei
+   campi data (transazioni, posizioni, snapshot, obiettivi), quella delle righe
+   CSV senza data e del registro delle Regole. Non toISOString(), che è in UTC:
+   fra mezzanotte e l'una (le due d'estate) darebbe il giorno prima. */
+const todayISO=()=>{ const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
 function fmtDate(iso){ if(!iso)return '—'; const p=String(iso).slice(0,10).split('-'); return p[2]+'/'+p[1]+'/'+p[0]; }
 function fmtTime(ts){ return new Date(ts).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'}); }
 const $=s=>document.querySelector(s);
@@ -4179,7 +4183,8 @@ function splitRatio(t){
    l'ordine di inserimento: il sort è stabile.
    Se il registro esiste, quantità e prezzo di carico sono DERIVATI da lì
    (costo medio mobile) e si sbloccano plusvalenze realizzate e dividendi
-   incassati. Se non esiste, valgono i campi manuali qty/avg.
+   incassati. Le commissioni registrate da sole ('fee') stanno in fees e
+   riducono il realizzato. Se non esiste, valgono i campi manuali qty/avg.
 
    Cambio per transazione: se almeno un acquisto, una vendita o un dividendo
    ha il suo cambio (t.fx, vedi txFx) e la posizione non è in euro, lo stesso
@@ -4224,7 +4229,12 @@ function derive(p){
       const net=(t.amount!=null?num(t.amount):num(t.qty)*num(t.price))-fee;
       out.divCash+=net; divE+=net*f;
     }else if(t.type==='fee'){
-      out.fees+=num(t.amount)+fee;
+      /* commissione registrata da sola (riga CSV con la sola commissione,
+         bollo, tassa): è un costo già pagato, quindi riduce il realizzato,
+         come le commissioni di acquisti e vendite riducono il G/P. Non ha
+         cambio proprio (txFx dà fb): in euro al cambio di oggi */
+      const a=num(t.amount)+fee;
+      out.fees+=a; out.realized-=a; realE-=a*f;
     }else if(t.type==='int'){
       /* interessi netti di un conto deposito: muovono il saldo, non il
          capitale versato. Un addebito (bollo, imposte) è un importo negativo
@@ -4239,7 +4249,7 @@ function derive(p){
       costE+=(num(t.qty)*num(t.price)+fee)*f;
     }
   }
-  out.qty=q; out.avg=q>0?cost/q:0; out.invested=cost; out.fees+= 0;
+  out.qty=q; out.avg=q>0?cost/q:0; out.invested=cost;
   if(fxOn){ out.usesFx=true; out.investedEur=costE; out.realizedEur=realE; out.divCashEur=divE; }
   return out;
 }
@@ -4313,18 +4323,20 @@ function closedSummary(p){
   /* con il cambio per transazione (vedi derive) ogni importo va in euro al
      suo cambio; senza, la somma nativa per il cambio di oggi, come sempre */
   const rate=fxRate(p.currency), on=derive(p).usesFx, r=t=>on?txFx(t,rate):1;
-  let bought=0,sold=0,div=0;
+  let bought=0,sold=0,div=0,fees=0;
   tx.forEach(t=>{
     const fee=num(t.fee);
     if(t.type==='buy')bought+=(num(t.qty)*num(t.price)+fee)*r(t);
     else if(t.type==='sell')sold+=(num(t.qty)*num(t.price)-fee)*r(t);
     else if(t.type==='div')div+=((t.amount!=null?num(t.amount):num(t.qty)*num(t.price))-fee)*r(t);
+    /* le commissioni registrate da sole: sono già nel realizzato (derive) */
+    else if(t.type==='fee')fees+=(num(t.amount)+fee)*r(t);
     /* gli interessi di un conto ('int') non sono né acquisti né vendite */
   });
   return {from:tx.length?String(tx[0].date).slice(0,10):null,
           to:p.closedDate||(tx.length?String(tx[tx.length-1].date).slice(0,10):null),
           bought:on?bought:bought*rate, sold:on?sold:sold*rate, div:on?div:div*rate,
-          realized:num(p._realized), n:tx.length};
+          fees:on?fees:fees*rate, realized:num(p._realized), n:tx.length};
 }
 
 function enrich(){
@@ -5892,6 +5904,20 @@ function ySearchURL(host,q){
   return 'https://'+host+'.finance.yahoo.com/v1/finance/search?q='+encodeURIComponent(q)+
     '&quotesCount=6&newsCount=0';
 }
+/* Valute in centesimi. Yahoo quota alcune borse nella moneta divisionaria:
+   Londra in pence ("GBp", in qualche risposta "GBX"), Johannesburg in cent
+   ("ZAc"), Tel Aviv in agorot ("ILA"). Tutti i prezzi di quella risposta
+   (prezzo, chiusura precedente, barre) vanno divisi per 100 e la valuta è
+   quella intera: senza, un titolo di Londra a 450 pence varrebbe 450
+   sterline, cento volte tanto. m è il meta di una risposta chart, o una
+   quotazione già salvata (ha anche lei currency). {f, cur}: f il fattore
+   (1 per tutte le altre valute), cur la valuta da usare (quella di Yahoo se
+   non è in centesimi, anche assente). */
+function yMinor(m){
+  const c=m&&m.currency;
+  const maj=c==='GBp'||c==='GBX'?'GBP':c==='ZAc'?'ZAR':c==='ILA'?'ILS':null;
+  return maj?{f:.01,cur:maj}:{f:1,cur:c};
+}
 /* Volume del giorno in numero di titoli, null se Yahoo non lo dà (molti ETF).
    Per le criptovalute Yahoo lo dà già in valuta (BTC-EUR: miliardi di euro):
    si riporta a quantità, così volume × prezzo vale per tutti. */
@@ -5933,15 +5959,20 @@ function yQuote(sym,force){
      stessa risposta: le voci salvate prima non l'hanno e restano senza fino
      al prossimo aggiornamento. Lo stesso vale per la seduta (mkt, vedi
      yMarket): le voci vecchie restano senza e chi la legge le tratta come
-     sconosciute, cioè come prima. */
-  const qs='?interval=1d&range=1d', c=QCACHE[sym]&&QCACHE[sym].qs===qs?QCACHE[sym]:null;
+     sconosciute, cioè come prima.
+     Prezzo e chiusura arrivano già in unità intere (yMinor): una voce
+     salvata prima di questa conversione, con currency ancora "GBp", ha i
+     prezzi in pence e non vale più, nemmeno a rete giù. */
+  const qs='?interval=1d&range=1d', e0=QCACHE[sym];
+  const c=e0&&e0.qs===qs&&e0.q&&yMinor(e0.q).f===1?e0:null;
   if(!force&&c&&Date.now()-c.at<NET.ttl)return Promise.resolve(c.q);
   return fetchJSON(yURL('query1',sym,qs),[yURL('query2',sym,qs)]).then(d=>{
     const res=d&&d.chart&&d.chart.result&&d.chart.result[0], m=res&&res.meta;
     if(!m||m.regularMarketPrice==null)throw netErr('symbol');
-    const q={price:m.regularMarketPrice,
-      prevClose:m.chartPreviousClose!=null?m.chartPreviousClose:m.previousClose,
-      currency:m.currency,
+    const u=yMinor(m), pc=m.chartPreviousClose!=null?m.chartPreviousClose:m.previousClose;
+    const q={price:m.regularMarketPrice*u.f,
+      prevClose:pc!=null?pc*u.f:pc,
+      currency:u.cur,
       vol:yVolume(m),
       mkt:yMarket(m)};
     QCACHE[sym]={q:q,at:Date.now(),qs:qs};
@@ -5967,13 +5998,14 @@ function ySearch(q){
 }
 /* Barre di una risposta chart: [{t,v}] in ordine, con v = close. Le barre
    con close vuoto (Yahoo ne lascia proprio sulle sedute recenti), a zero o
-   non numerico si scartano. */
+   non numerico si scartano. Le valute in centesimi (yMinor, dal meta della
+   risposta) tornano in unità intere, come il prezzo di yQuote. */
 function yBars(r){
   const ts=(r&&r.timestamp)||[], q=r&&r.indicators&&r.indicators.quote&&r.indicators.quote[0];
-  const cl=(q&&q.close)||[], pts=[];
+  const cl=(q&&q.close)||[], pts=[], f=yMinor(r&&r.meta).f;
   for(let i=0;i<ts.length;i++){
     const v=cl[i], t=ts[i]*1000;
-    if(typeof v==='number'&&isFinite(v)&&v>0&&isFinite(t))pts.push({t:t,v:v});
+    if(typeof v==='number'&&isFinite(v)&&v>0&&isFinite(t))pts.push({t:t,v:v*f});
   }
   return pts.sort((a,b)=>a.t-b.t);
 }
@@ -6026,8 +6058,9 @@ function yIntraday(sym){
     if(pts.length<2)throw netErr('nodata');
     const m=r.meta||{}, pc=m.chartPreviousClose!=null?m.chartPreviousClose:m.previousClose;
     /* h24: le criptovalute quotano sempre (barre da mezzanotte UTC, anche
-       di sabato): non decidono quale seduta mostrare */
-    return {pts:pts,prev:typeof pc==='number'&&isFinite(pc)&&pc>0?pc:null,h24:m.instrumentType==='CRYPTOCURRENCY'};
+       di sabato): non decidono quale seduta mostrare. prev nella stessa
+       unità delle barre e di p.prevClose (yMinor) */
+    return {pts:pts,prev:typeof pc==='number'&&isFinite(pc)&&pc>0?pc*yMinor(m).f:null,h24:m.instrumentType==='CRYPTOCURRENCY'};
   });
 }
 /* Solo in memoria e valida NET.ttl: l'andamento di ieri non serve a nessuno.
@@ -8330,8 +8363,10 @@ function yHistory(sym,range,interval){
     if(!r||!r.timestamp)throw netErr('nodata');
     const ts=r.timestamp, q=r.indicators&&r.indicators.quote&&r.indicators.quote[0];
     const cl=(r.indicators&&r.indicators.adjclose&&r.indicators.adjclose[0]&&r.indicators.adjclose[0].adjclose)||(q&&q.close)||[];
-    const pts=[];
-    for(let i=0;i<ts.length;i++) if(cl[i]!=null) pts.push({t:ts[i]*1000,v:cl[i]});
+    /* in unità intere come il prezzo di yQuote: lo storico si moltiplica per
+       la quantità e il cambio della valuta intera (yMinor) */
+    const pts=[], f=yMinor(r.meta).f;
+    for(let i=0;i<ts.length;i++) if(cl[i]!=null) pts.push({t:ts[i]*1000,v:cl[i]*f});
     if(pts.length<2)throw netErr('nodata');
     return pts;
   });
@@ -8381,6 +8416,9 @@ function openDrawer(id){
     ['Today\'s change',dayShown(p)?pctv(p._dayPct):(()=>{ const o=dayOff(p,marketsNow(activePositions()));
       return '—'+(o?' <span class="cellsub">'+esc(o.txt)+'</span>':''); })(),0,p._day>=0?'up':'down'],
     d.usesTx?['Realized P&L',(p._realized>=0?'+':'−')+money(Math.abs(p._realized)),1,p._realized>=0?'up':'down']:null,
+    /* commissioni registrate da sole, già nel realizzato qui sopra: al
+       cambio di oggi, come in derive() */
+    d.fees>0?['Separate fees','−'+money(d.fees*fxRate(p.currency))+' <span class="cellsub">in realized</span>',1,'down']:null,
     d.usesTx?['Dividends received',money(p._div),1]:null,
     ['Dividend yield',p.yield!=null&&p.yield!==''?nf(num(p.yield),2)+'%':'—',0],
     ['Estimated annual income',p.yield?money(p._value*num(p.yield)/100):'—',1],
@@ -12908,7 +12946,9 @@ function renderClosed(){
         '<td class="num mask">'+money0(s.sold)+
           (s.div?'<div class="cellsub">+'+money0(s.div)+' dividends</div>':'')+'</td>'+
         '<td class="num mask '+(s.realized>=0?'up':'down')+'">'+
-          (s.realized>=0?'+':'−')+money0(Math.abs(s.realized))+'</td>'+
+          (s.realized>=0?'+':'−')+money0(Math.abs(s.realized))+
+          /* le commissioni registrate da sole sono già dentro il realizzato */
+          (s.fees>=.5?'<div class="cellsub">incl. −'+money0(s.fees)+' fees</div>':'')+'</td>'+
         '<td><button class="rowbtn" data-closed="'+esc(p.id)+'" title="Open details">'+
           ic('eye',15)+'</button></td></tr>';
     }).join('')+'</tbody></table></div>';
@@ -14000,7 +14040,8 @@ function download(name,content,type){
   document.body.appendChild(a); a.click();
   setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },400);
 }
-const stamp=()=>new Date().toISOString().slice(0,10);
+/* data nel nome dei file esportati: locale, come todayISO */
+const stamp=()=>todayISO();
 /* Metadati in coda al CSV delle posizioni, dopo una riga vuota: righe che
    cominciano con '#' nella prima cella (l'import le scarta, vedi csvRead).
    #Meta: momento dell'export, ultimo aggiornamento dei prezzi (vuoto se mai),
