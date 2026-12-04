@@ -2735,7 +2735,7 @@ html[data-theme="glass-light"] .rb-row.lv2::before{background:color-mix(in srgb,
             <div class="chart-host" id="benchChart"></div>
             <div class="statusline" id="benchStatus"></div>
             <div id="benchStats"></div>
-            <div class="note mt18">Confronta il rendimento percentuale del tuo portafoglio con alcuni indici di riferimento, a partire dalla data del primo punto della serie. Il rendimento del portafoglio è <b>time-weighted</b>: misura quanto hanno reso i titoli, non quanto capitale hai versato, così il confronto con gli indici è alla pari (versamenti e prelievi non lo alterano). I rendimenti degli indici sono nella loro valuta originale (nessun effetto cambio) e includono i dividendi reinvestiti. Clicca un'etichetta per mostrarla o nasconderla. Le metriche sotto il grafico confrontano i rendimenti time-weighted mese per mese con l'indice scelto in alto, entrambi senza effetto cambio: nascondere una serie dal grafico non le cambia.</div>
+            <div class="note mt18">Confronta il rendimento percentuale del tuo portafoglio con alcuni indici di riferimento, a partire dalla data del primo punto della serie. Il rendimento del portafoglio è <b>time-weighted</b>: misura quanto hanno reso i titoli, non quanto capitale hai versato, così il confronto con gli indici è alla pari (versamenti e prelievi non lo alterano). Rendimenti del portafoglio e degli indici sono in euro: includono l'effetto cambio, come li vede chi investe in euro. Gli indici quotati in dollari sono convertiti con il cambio di fine mese; Global Bonds (BNDW) è coperto in dollari, quindi in euro porta anche il cambio del dollaro. Gli indici includono i dividendi reinvestiti. Clicca un'etichetta per mostrarla o nasconderla. Le metriche sotto il grafico confrontano i rendimenti time-weighted mese per mese con l'indice scelto in alto: nascondere una serie dal grafico non le cambia. Le metriche della Salute restano in valuta locale.</div>
           </div>
         </div>
 
@@ -9280,16 +9280,23 @@ function seriesRows(){
   return S.positions.filter(p=>p.ticker&&MHIST[p.ticker]&&MHIST[p.ticker].pts&&
     MHIST[p.ticker].pts.length>=2&&p._value>0);
 }
-function portfolioSeries(){
+/* eur (facoltativo, solo per la mappa "Monthly performance" dello Storico):
+   il rendimento di ogni titolo in valuta estera si porta in euro con il
+   cambio di fine mese, (1 + r) × fx(m) / fx(p) − 1, come il Rendimento a
+   confronto; i mesi letti con il cambio di oggi finiscono in fxMiss. Senza
+   eur (Salute, Simulatore, beta) i numeri restano in valuta locale. */
+function portfolioSeries(eur){
   const rows=seriesRows();
   if(!rows.length||T.value<=0)return null;
   const qr=tickerReturns(rows);
+  const miss={}, inEur=p=>eur&&p.currency&&p.currency!==BASE;
   let totW=0; rows.forEach(p=>{ totW+=p._value; });
   const monthly=[];
   for(let i=0;i<qr.grid.length-1;i++){
     let sum=0,wUsed=0;
     rows.forEach(p=>{
-      const ret=qr.per[p.ticker][i]; if(ret==null)return;
+      let ret=qr.per[p.ticker][i]; if(ret==null)return;
+      if(inEur(p))ret=(1+ret)*fxMonth(p.currency,qr.grid[i+1],miss)/fxMonth(p.currency,qr.grid[i],miss)-1;
       const w=p._value/totW; sum+=w*ret; wUsed+=w;
     });
     /* I pesi vengono rinormalizzati sulle sole posizioni che quel mese hanno
@@ -9303,8 +9310,10 @@ function portfolioSeries(){
   /* i conti deposito non hanno storico prezzi e restano fuori dalle
      metriche: non abbassano la copertura, la nota lo dice a parte */
   const conti=activePositions().filter(isDeposit).reduce((a,p)=>a+p._value,0), inv=T.value-conti;
-  return {monthly:monthly,coveragePct:inv>0?totW/inv*100:0,conti:conti,
+  const out={monthly:monthly,coveragePct:inv>0?totW/inv*100:0,conti:conti,
     nUsed:rows.length,nTotal:activePositions().filter(p=>p.ticker).length};
+  if(eur)out.fxMiss=fxMissCount(miss);
+  return out;
 }
 /* Volatilità annua del portafoglio: deviazione standard dei rendimenti mensili
    di portfolioSeries() per √12 (pesi attuali applicati allo storico, prezzi
@@ -9405,6 +9414,98 @@ function betaBenchMap(key,rows){
   });
   return {map:map,label:label,missing:missing};
 }
+/* --------------------------------------------------------------------------
+   Cambi storici mensili, per il Rendimento a confronto in euro.
+   FXHIST = {codice:{pts:[{t,v}],at,inv?}}: v è sempre € per 1 unità della
+   valuta, come fxRate(); se Yahoo ha dato solo il simbolo inverso (alt di
+   ROT_FX) la serie entra già girata, con inv:true. Il valore di una barra è
+   il cambio di fine mese, come le barre mensili dei titoli. È un dato di
+   mercato come ROTH: fuori dal backup e da orphanHist().
+   -------------------------------------------------------------------------- */
+const FXKEY='pf_v2_fxhist';
+let FXHIST={};
+/* FXMISS: {valuta:{mese:1}}, i mesi letti con il cambio di oggi perché la
+   serie c'è ma quel mese no. Lo azzera ogni reconstructedSeries(). FXMAP: la
+   mappa mese → valore di ogni serie, ricostruita solo se la serie cambia. */
+let FXMISS={};
+let FXMAP={};
+function loadFxHist(){ try{ const s=JSON.parse(localStorage.getItem(FXKEY));
+  FXHIST=s&&typeof s==='object'&&!Array.isArray(s)?s:{}; }catch(e){ FXHIST={}; } FXMAP={}; }
+function saveFxHist(){ try{ localStorage.setItem(FXKEY,JSON.stringify(FXHIST)); }catch(e){} }
+const fxItem=c=>ROT_FX.items.filter(x=>x.c===c)[0]||null;
+/* Le valute di cui scaricare il cambio storico: diverse da EUR, con l'alias
+   (HKD si legge con USD), senza quelle agganciate all'euro (ROT_FX_NOTE) e
+   senza quelle che ROT_FX non copre. */
+function fxCodes(list){
+  const out=[];
+  (list||[]).forEach(cur=>{
+    if(!cur||cur===BASE||ROT_FX_NOTE[cur])return;
+    const c=ROT_FX_ALIAS[cur]||cur;
+    if(c===BASE||ROT_FX_NOTE[c]||!fxItem(c)||out.indexOf(c)>-1)return;
+    out.push(c);
+  });
+  return out.sort();
+}
+/* Prima il simbolo diretto (USDEUR=X, € per 1 $); se fallisce o dà meno di
+   2 barre, l'inverso (EURUSD=X) girato con 1/x. Una valuta che non risponde
+   tiene la serie che aveva. Restituisce {ok, ko}. */
+function downloadFxHistory(codes,range){
+  const ok=[], ko=[];
+  const inv=it=>yHistory(it.alt,range,'1mo').then(pts=>({pts:pts.map(b=>({t:b.t,v:1/b.v})),inv:true}));
+  return netQueue(codes||[],c=>{
+    const it=fxItem(c);
+    if(!it){ ko.push(c); return Promise.resolve(); }
+    return yHistory(it.t,range,'1mo')
+      .then(pts=>pts&&pts.length>=2?{pts:pts.map(b=>({t:b.t,v:b.v}))}:inv(it),()=>inv(it))
+      .then(r=>{
+        const e={pts:r.pts.filter(b=>b&&isFinite(b.t)&&isFinite(b.v)&&b.v>0),at:Date.now()};
+        if(r.inv)e.inv=true;
+        if(e.pts.length<2)throw netErr('nodata');
+        FXHIST[c]=e; ok.push(c);
+      })
+      .catch(()=>{ ko.push(c); });
+  }).then(()=>{ if(ok.length)saveFxHist(); return {ok:ok.sort(),ko:ko.sort()}; });
+}
+/* Il mese di una barra di cambio: le barre partono dalla mezzanotte di Londra,
+   che d'estate è alle 23:00 UTC del giorno prima; ROT_FX.shift le porta
+   avanti di 12 ore prima di prendere il mese. */
+function fxMonthMap(c){
+  const e=FXHIST[c];
+  if(!e||!Array.isArray(e.pts)||!e.pts.length)return null;
+  const hit=FXMAP[c]; if(hit&&hit.src===e)return hit.m;
+  const m={};
+  e.pts.forEach(b=>{ if(b&&b.v>0&&isFinite(b.v))m[monthIdx(b.t+ROT_FX.shift)]=b.v; });
+  FXMAP[c]={src:e,m:m};
+  return m;
+}
+/* Cambio di fine mese k (monthIdx), € per 1 unità di cur. EUR → 1; valute
+   agganciate all'euro (ROT_FX_NOTE) → cambio di oggi, che per loro è giusto;
+   mese presente → quel valore; mese mancante → il mese prima, se c'è.
+   Altrimenti cambio di oggi, e il mese finisce in miss (FXMISS se non ne
+   passi uno), che la pagina dichiara: anche quando la serie manca del tutto
+   (non scaricata, o valuta che ROT_FX non copre), perché il rendimento in
+   euro di quella valuta è allora approssimato. Con FXHIST vuota il risultato
+   è fxRate(cur), identico al calcolo di prima.
+   Una valuta con alias (HKD → USD) segue la serie del dollaro, scalata con il
+   rapporto di oggi fra le due: il cambio fra loro è fisso. */
+function fxMonth(cur,k,miss){
+  if(!cur||cur===BASE)return 1;
+  const now=fxRate(cur);
+  if(ROT_FX_NOTE[cur])return now;
+  const c=ROT_FX_ALIAS[cur]||cur;
+  const m=fxMonthMap(c);
+  let v=m?m[k]:null; if(v==null&&m)v=m[k-1];
+  if(v!=null)return c===cur?v:v*now/fxRate(c);
+  const o=miss||FXMISS;
+  (o[cur]||(o[cur]={}))[k]=1;
+  return now;
+}
+/* {valuta: numero di mesi} da una mappa di mesi mancanti */
+function fxMissCount(o){
+  const out={};
+  Object.keys(o||{}).forEach(c=>{ const n=Object.keys(o[c]).length; if(n)out[c]=n; });
+  return out;
+}
 let downloading=false;
 /* Da quando serve davvero lo storico: la data d'ingresso più remota fra tutte
    le posizioni. Se una posizione non ha né dateAdded né transazioni non
@@ -9493,6 +9594,13 @@ function downloadHistory(only){
       done++; status(); },
           e=>{ fails.push({t:t,kind:histFailKind(e)}); done++; status(); })
   ).then(()=>{
+    /* poi i cambi storici delle valute delle posizioni con ticker, più il
+       dollaro degli indici, con lo stesso range */
+    const cur=['USD']; S.positions.forEach(p=>{ if(p.ticker)cur.push(p.currency); });
+    const codes=fxCodes(cur);
+    $('#histStatus').textContent='Downloading FX history… '+codes.join(', ');
+    return downloadFxHistory(codes,range).then(r=>r,()=>({ok:[],ko:codes}));
+  }).then(fx=>{
     downloading=false; $('#btnHist').classList.remove('spin');
     saveMHist();
     /* Una corsa completa ha appena riprovato ogni titolo: il suo esito e'
@@ -9510,7 +9618,9 @@ function downloadHistory(only){
       ' · '+(tickers.length-ko)+'/'+tickers.length+' assets · last '+range.replace('y',' years')+
       (ko?' ('+ko+' failed'+(nSym?', '+nSym+' with unknown symbol':'')+')':'')+
       (adjBad.length?' · '+adjBad.length+' with inconsistent adjusted prices, close used ('+
-        adjBad.sort().slice(0,4).join(', ')+(adjBad.length>4?'…':'')+')':'');
+        adjBad.sort().slice(0,4).join(', ')+(adjBad.length>4?'…':'')+')':'')+
+      (fx.ok.length||fx.ko.length?' · FX ok: '+(fx.ok.length?fx.ok.join(', '):'none')+
+        (fx.ko.length?' (KO: '+fx.ko.join(', ')+')':''):'');
     renderPage(UI.page);
     toast(ko?'History downloaded · '+ko+' assets failed':'History downloaded',ko?'':'ok');
   });
@@ -12462,6 +12572,10 @@ function reconstructedSeries(){
      dichiara, e il grafico interrompe la linea invece di inventarla. */
   const out=[];
   let hole=false, prevK=null, prevHold=null, chain=1;
+  /* cambi di fine mese (fxMonth): il valore e il TWR sono in euro, con
+     l'effetto cambio; il costo resta al cambio di ogni transazione o di oggi,
+     come il P/L della tabella Posizioni */
+  FXMISS={}; FXMAP={};
   keys.forEach(k=>{
     let value=0,cost=0,any=false;
     const hold=[];
@@ -12469,17 +12583,18 @@ function reconstructedSeries(){
       const price=priceMap[hk(p)][k]; if(price==null)return;
       const at=qtyAt(p,endOfBar(months[k]));
       if(at.qty<=0)return;
-      const fx=fxRate(p.currency);
-      value+=at.qty*price*fx;
-      /* il costo al cambio di ogni transazione, se ce l'ha (vedi qtyAt) */
-      cost+=at.costEur!=null?at.costEur:at.cost*fx;
-      hold.push({tk:hk(p),qty:at.qty,price:price,fx:fx,p:p});
+      const fxNow=fxRate(p.currency), fxM=fxMonth(p.currency,k);
+      value+=at.qty*price*fxM;
+      /* il costo al cambio di ogni transazione, se ce l'ha (vedi qtyAt),
+         altrimenti a quello di oggi: non al cambio del mese */
+      cost+=at.costEur!=null?at.costEur:at.cost*fxNow;
+      hold.push({tk:hk(p),qty:at.qty,price:price,fx:fxM,p:p});
       any=true;
     });
     if(any){
       const jump=prevK!=null&&k-prevK>1;   /* mesi mancanti nell'unione */
       /* Rendimento time-weighted: rivaluta il paniere di INIZIO periodo ai
-         prezzi di FINE periodo, a quantità ferme. Comprare, vendere o versare
+         prezzi e ai cambi di FINE periodo, a quantità ferme. Comprare, vendere o versare
          non muove il rapporto, quindi la serie è confrontabile con un indice.
          Il valore grezzo no: value/value[0] scambia ogni versamento per un
          guadagno, e un portafoglio che parte da una posizione sola arriva a
@@ -12497,8 +12612,11 @@ function reconstructedSeries(){
           /* un conto rende solo con gli interessi del periodo: il saldo di
              inizio periodo più quelli, al prezzo fisso 1 */
           const q1=isDeposit(h.p)?Math.max(0,h.qty+interest(h.p,da,a)):h.qty;
+          /* cambio di inizio periodo sopra, di fine periodo sotto: con lo
+             stesso cambio il rapporto lo cancellerebbe e il TWR sarebbe in
+             valuta locale */
           const w0=h.qty*h.price*h.fx;
-          v0+=w0; v1+=q1*pk*h.fx;
+          v0+=w0; v1+=q1*pk*fxMonth(h.p.currency,k);
           if(w0>0){ pos++; if(w0>top)top=w0; }
         });
         if(v0>0)chain*=v1/v0;
@@ -12516,7 +12634,7 @@ function reconstructedSeries(){
   });
   if(out.length<2)return null;
   return {pts:out,exact:exactAll,nUsed:rows.length,nTotal:S.positions.filter(p=>p.ticker||isDeposit(p)).length,
-    coveragePct:T.value>0?covered/T.value*100:0};
+    coveragePct:T.value>0?covered/T.value*100:0,fxMiss:fxMissCount(FXMISS)};
 }
 /* Rendimento time-weighted per gli snapshot manuali. Qui i singoli movimenti
    non li conosciamo: di ogni periodo abbiamo solo valore e costo di carico, e
@@ -12818,8 +12936,9 @@ function heldInMonth(p,mIdx){
   const a=Date.UTC(y,mo,1,12,0,0), b=Date.UTC(y,mo+1,0,12,0,0);
   return qtyAt(p,a).qty>EPS_QTY||qtyAt(p,b).qty>EPS_QTY;
 }
-/* Rendimento del singolo titolo nel mese, dai prezzi storici (non ponderato). */
-function heatTickers(mIdx){
+/* Rendimento del singolo titolo nel mese, dai prezzi storici (non ponderato).
+   eur: in euro con il cambio di fine mese, come la mappa. */
+function heatTickers(mIdx,eur){
   const out=[];
   (S.positions||[]).forEach(p=>{
     if(!p||!p.ticker)return;
@@ -12829,7 +12948,8 @@ function heatTickers(mIdx){
     const a=m[mIdx-1], b=m[mIdx];
     if(a==null||b==null||!isFinite(a)||!isFinite(b)||a===0)return;
     if(!heldInMonth(p,mIdx))return;
-    out.push({id:p.id,ticker:p.ticker,label:tkLabel(p),name:p.name||'',ret:b/a-1,closed:isClosed(p)});
+    const fx=eur&&p.currency&&p.currency!==BASE?fxMonth(p.currency,mIdx,{})/fxMonth(p.currency,mIdx-1,{}):1;
+    out.push({id:p.id,ticker:p.ticker,label:tkLabel(p),name:p.name||'',ret:fx===1?b/a-1:b*fx/a-1,closed:isClosed(p)});
   });
   return out;
 }
@@ -12857,7 +12977,8 @@ function renderHeatmap(){
       '<div class="sm">Press <b>Download history</b> in Health → Quantitative risk. '+
       'A connection is needed only once, then the data stays available offline.</div></div>';return;
   }
-  const res=portfolioSeries();
+  /* in euro, come il Rendimento a confronto sopra */
+  const res=portfolioSeries(true);
   const G=res?heatGrid(res.monthly):null;
   if(!G||!G.n){
     host.innerHTML='<div class="empty" style="padding:20px"><div class="sm">Not enough history to build the grid'+
@@ -12909,9 +13030,13 @@ function renderHeatmap(){
         '<span style="box-shadow:inset 0 0 0 1px var(--line);padding:1px 5px;border-radius:5px">empty</span> = no data</span>'+
     '</div>'+
     '<div class="hm-tip" id="hmTip"></div>'+
-    '<div class="note mt18">Rendimento mensile del portafoglio, con i pesi delle posizioni che quel mese '+
-      'avevano storico prezzi: sono gli stessi numeri di <b>Health → Quantitative risk</b>. '+
-      'La colonna <b>Year</b> compone i mesi, non li somma. Clicca un mese per il dettaglio titolo per titolo.</div>';
+    fxMissLine(res.fxMiss)+
+    '<div class="note mt18">Rendimento mensile del portafoglio <b>in euro</b>, con l\'effetto cambio come nel '+
+      'Rendimento a confronto: i pesi sono quelli attuali, rinormalizzati sulle posizioni che quel mese avevano '+
+      'storico prezzi. <b>Health → Quantitative risk</b> usa gli stessi pesi con i prezzi in valuta locale, il '+
+      'rendimento time-weighted qui sopra i pesi che avevi davvero mese per mese: per questo i numeri possono '+
+      'differire. La colonna <b>Year</b> compone i mesi, non li somma. Clicca un mese per il dettaglio titolo per '+
+      'titolo, anch\'esso in euro.</div>';
 
   /* sotto ~44px (del layout) il valore dentro la cella diventa illeggibile:
      resta nel tooltip. La misura è a schermo, quindi si divide per lo zoom. */
@@ -12946,7 +13071,7 @@ function renderHeatMonth(){
   const body=$('#heatMBody'); if(!body||UI.heatM==null)return;
   const mIdx=UI.heatM, y=Math.floor(mIdx/12), mo=((mIdx%12)+12)%12;
   $('#heatMTitle').textContent=MESI[mo]+' '+y;
-  let rows=heatTickers(mIdx);
+  let rows=heatTickers(mIdx,true);
   if(!rows.length){
     body.innerHTML='<div class="empty" style="padding:26px"><div class="ic">'+ic('inbox',22)+'</div>'+
       '<div class="big">No assets with data</div>'+
@@ -13325,16 +13450,20 @@ function deleteSnap(){
 /* ==========================================================================
    12p. CONFRONTO CON GLI INDICI
    ========================================================================== */
+/* cur: la valuta di quotazione. Nello Storico le serie si portano in euro con
+   benchEur(); il beta della Salute (betaBenchMap) le legge grezze, in valuta
+   locale come i prezzi di MHIST. */
 const BENCH_LIST=[
-  {key:'SPY',label:'S&P 500',color:'#6c7cff'},
-  {key:'URTH',label:'MSCI World',color:'#e8b13c'},
+  {key:'SPY',label:'S&P 500',color:'#6c7cff',cur:'USD'},
+  {key:'URTH',label:'MSCI World',color:'#e8b13c',cur:'USD'},
   /* EuroStoxx 50 quotato in euro (iShares Core, Xetra, ad accumulazione: con
      i dividendi come l'adjclose di URTH). Fino a novembre 2026 era FEZ, lo
      stesso indice quotato in dollari: mescolava il cambio EUR/USD nel ramo
-     europeo del beta. normalizeState() migra le impostazioni salvate. */
-  {key:'SXRT.DE',label:'EuroStoxx 50',color:'#4fb0ff'},
-  {key:'BNDW',label:'Global Bonds',color:'#8b93ad'},
-  {key:'GLD',label:'Gold',color:'#a072f0'}
+     europeo del beta. normalizeState() migra le impostazioni salvate. È già
+     in euro: benchEur() la restituisce così com'è. */
+  {key:'SXRT.DE',label:'EuroStoxx 50',color:'#4fb0ff',cur:'EUR'},
+  {key:'BNDW',label:'Global Bonds',color:'#8b93ad',cur:'USD'},
+  {key:'GLD',label:'Gold',color:'#a072f0',cur:'USD'}
 ];
 /* Mese "reale" per le metriche contro l'indice: a inizio mese almeno
    REAL_MIN_POS posizioni e nessuna sopra REAL_MAX_TOP del paniere (i bordi
@@ -13347,6 +13476,15 @@ const benchHidden={};
 let benchLoading=false;
 function loadBHist(){ try{ const s=JSON.parse(localStorage.getItem(BKEY)); if(s){ BHIST=s; } }catch(e){} }
 function saveBHist(){ try{ localStorage.setItem(BKEY,JSON.stringify(BHIST)); }catch(e){} }
+/* La serie di un indice in euro: ogni barra mensile per il cambio di fine
+   dello stesso mese (fxMonth). In euro, o senza valuta, è la serie stessa
+   (stesso riferimento). miss (facoltativo) raccoglie i mesi letti con il
+   cambio di oggi. Solo per lo Storico: la Salute legge BHIST.data grezzo. */
+function benchEur(bd,cur,miss){
+  if(!bd||!cur||cur===BASE)return bd;
+  const o=miss||{};
+  return bd.map(q=>({t:q.t,v:q.v*fxMonth(cur,monthIdx(q.t),o)}));
+}
 function valueAt(pts,t){
   if(!pts||!pts.length)return null;
   let best=null;
@@ -13414,7 +13552,16 @@ function benchStats(pts,bd,rfAnnual){
   out.corr=bc?bc.corr:null;
   return out;
 }
-function renderBenchStats(pts){
+/* fxMiss: {valuta: mesi} letti con il cambio di oggi nella serie del
+   portafoglio (reconstructedSeries); si aggiungono quelli dell'indice scelto
+   dentro l'arco della serie. Una riga li dichiara sotto le card. */
+function fxMissLine(m){
+  const c=Object.keys(m||{}).filter(k=>m[k]>0).sort();
+  if(!c.length)return '';
+  return '<div class="statusline">Historical FX missing for '+
+    c.map(k=>esc(k)+' ('+m[k]+(m[k]===1?' month':' months')+')').join(', ')+': today\'s rate used.</div>';
+}
+function renderBenchStats(pts,fxMiss){
   const host=$('#benchStats'), pick=$('#benchPick'); if(!host)return;
   const avail=BENCH_LIST.filter(b=>BHIST.data[b.key]&&BHIST.data[b.key].length);
   if(pick){
@@ -13430,7 +13577,16 @@ function renderBenchStats(pts){
   /* metriche sui soli mesi "reali" (REAL_MIN_POS, REAL_MAX_TOP); il grafico
      e la legenda restano su tutti i mesi, e una riga a parte dà i numeri su
      tutti i mesi in comune, così si vede quanto pesa la regola */
-  const R=benchStats(pts,BHIST.data[B.key],rfv,{minPos:REAL_MIN_POS,maxTop:REAL_MAX_TOP});
+  /* l'indice in euro, come il TWR del portafoglio; i mesi senza cambio
+     contano solo dentro l'arco della serie */
+  const bMiss={}, bdE=benchEur(BHIST.data[B.key],B.cur,bMiss), k0=monthIdx(pts[0].t), k1=monthIdx(pts[pts.length-1].t);
+  const miss=Object.assign({},fxMiss||{});
+  Object.keys(bMiss).forEach(c=>{
+    const n=Object.keys(bMiss[c]).filter(k=>k>=k0&&k<=k1).length;
+    if(n>(miss[c]||0))miss[c]=n;
+  });
+  const fxLine=fxMissLine(miss);
+  const R=benchStats(pts,bdE,rfv,{minPos:REAL_MIN_POS,maxTop:REAL_MAX_TOP});
   const M=R.n+R.thin;
   const why=R.dropped?' · '+R.dropped+(R.dropped===1?' month excluded':' months excluded')+' for gaps or irregular snapshots':'';
   const rule='at least '+REAL_MIN_POS+' positions and none above '+nf(REAL_MAX_TOP*100,0)+'% at the start of the month';
@@ -13439,13 +13595,13 @@ function renderBenchStats(pts){
   if(R.n<3){
     host.innerHTML='<div class="statusline">The metrics need at least 3 months in common with '+esc(B.label)+
       ' (now '+R.n+')'+(R.thin?' · '+R.thin+(R.thin===1?' month':' months')+' excluded by the rule ('+rule+')':'')+
-      why+snapNote+'.</div>';
+      why+snapNote+'.</div>'+fxLine;
     return;
   }
   const few=R.n<36?' · few months: indicative values':'';
   let status;
   if(R.thin>0){
-    const RA=benchStats(pts,BHIST.data[B.key],rfv);
+    const RA=benchStats(pts,bdE,rfv);
     status='<div class="statusline">Computed on '+R.n+' of '+M+' months in common with '+esc(B.label)+
       ', only months with '+rule+' ('+R.thin+' excluded)'+why+few+'.</div>'+
       '<div class="statusline">Across all '+M+' months: excess return '+
@@ -13476,7 +13632,7 @@ function renderBenchStats(pts){
       '1 = ti muovi esattamente come l\'indice, 0 = nessun legame, −1 = all\'opposto.')+
   '</div>'+
   '<div class="tbl-scroll mt18"><table class="ytbl"><thead><tr><th>Year</th><th>Portfolio</th><th>Index</th><th>Difference</th></tr></thead>'+
-    '<tbody>'+yrs+'</tbody></table></div>'+status;
+    '<tbody>'+yrs+'</tbody></table></div>'+status+fxLine;
 }
 function downloadBenchmarks(){
   if(benchLoading)return;
@@ -13484,13 +13640,37 @@ function downloadBenchmarks(){
   $('#benchStatus').textContent='Downloading index history…';
   netQueue(BENCH_LIST,b=>yHistory(b.key,historyRange(1),'1mo')
     .then(pts=>{ BHIST.data[b.key]=pts; },()=>{})).then(()=>{
-    benchLoading=false; $('#btnBench').classList.remove('spin');
     BHIST.at=Date.now(); saveBHist();
     const ok=BENCH_LIST.filter(b=>BHIST.data[b.key]&&BHIST.data[b.key].length).length;
-    $('#benchStatus').textContent=ok?('History updated: '+ok+'/'+BENCH_LIST.length+' indices · '+fmtTime(BHIST.at))
-      :'Could not download the indices (service unreachable)';
-    renderBenchmark();
-    toast(ok?'Indices downloaded':'Download failed',ok?'ok':'err');
+    /* i cambi delle valute degli indici, se mancano o finiscono prima */
+    const codes=benchFxStale();
+    const fx=codes.length?downloadFxHistory(codes,historyRange(1)).then(r=>r,()=>({ok:[],ko:codes})):Promise.resolve(null);
+    return fx.then(r=>{
+      benchLoading=false; $('#btnBench').classList.remove('spin');
+      $('#benchStatus').textContent=ok?('History updated: '+ok+'/'+BENCH_LIST.length+' indices · '+fmtTime(BHIST.at)+
+          (r&&r.ko.length?' · FX failed: '+r.ko.join(', '):''))
+        :'Could not download the indices (service unreachable)';
+      renderBenchmark();
+      toast(ok?'Indices downloaded':'Download failed',ok?'ok':'err');
+    });
+  });
+}
+/* Valute degli indici (fxCodes di BENCH_LIST) il cui cambio storico manca o
+   finisce prima: ultima barra di un mese precedente all'ultima barra degli
+   indici in quella valuta. L'inizio non conta: il cambio scaricato da
+   "Download history" copre già tutta la serie del portafoglio, e i mesi degli
+   indici prima di quella non entrano né nel grafico né nelle metriche. */
+function benchFxStale(){
+  return fxCodes(BENCH_LIST.map(b=>b.cur)).filter(c=>{
+    const e=FXHIST[c], pts=e&&e.pts;
+    if(!pts||pts.length<2)return true;
+    const f1=monthIdx(pts[pts.length-1].t+ROT_FX.shift);
+    let b1=-Infinity;
+    BENCH_LIST.forEach(b=>{
+      const d=BHIST.data[b.key]; if((ROT_FX_ALIAS[b.cur]||b.cur)!==c||!d||!d.length)return;
+      b1=Math.max(b1,monthIdx(d[d.length-1].t));
+    });
+    return f1<b1;
   });
 }
 /* La curva di un indice nel grafico, in % dal primo punto della serie del
@@ -13512,7 +13692,7 @@ function benchLine(pts,bd){
 function renderBenchmark(){
   const host=$('#benchChart'), leg=$('#benchLegend'); if(!host)return;
   const S1=currentHistSeries(), pts=S1.pts;
-  renderBenchStats(pts);
+  renderBenchStats(pts,S1.info&&S1.info.fxMiss);
   if(pts.length<2){
     host.innerHTML='<div class="empty" style="padding:70px 20px"><div class="sm">A portfolio history series is needed for the comparison.</div></div>';
     leg.innerHTML=''; return;
@@ -13526,7 +13706,7 @@ function renderBenchmark(){
   const series=[{key:'__p',label:'Portfolio',color:'var(--gold)',main:true,
     pts:pts.map(p=>({t:p.t,v:useTwr?p.twr:(base.value>0?(p.value/base.value-1)*100:0)}))}];
   BENCH_LIST.forEach(b=>{
-    const line=benchLine(pts,BHIST.data[b.key]); if(!line)return;
+    const line=benchLine(pts,benchEur(BHIST.data[b.key],b.cur)); if(!line)return;
     series.push({key:b.key,label:b.label,color:b.color,pts:line});
   });
   leg.innerHTML=series.map(s=>{
@@ -15100,7 +15280,7 @@ $('#chipTheme').innerHTML=ic('sun',17);
 $('#btnAddWatch').querySelector('.ic').innerHTML=ic('plus',15);
 $('#btnHist').querySelector('.ic').innerHTML=ic('refresh',15);
 $$('.modal .x[data-close]').forEach(b=>b.innerHTML=ic('x',16));
-loadSync(); load(); loadPHist(); loadMHist(); loadDHist(); loadRoth(); loadBHist(); buildNav(); initPosForm(); initWatchForm(); syncTxLabels(); wire();
+loadSync(); load(); loadPHist(); loadMHist(); loadDHist(); loadRoth(); loadBHist(); loadFxHist(); buildNav(); initPosForm(); initWatchForm(); syncTxLabels(); wire();
 /* la rotazione salva quello che resta da salvare quando la pagina si chiude */
 addEventListener('pagehide',rotPageHide);
 applyTheme(); applyTextSize(); applyPrivacy(); applyDock();
