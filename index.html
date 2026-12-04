@@ -8356,18 +8356,54 @@ function savePHist(){ try{ localStorage.setItem(HKEY,JSON.stringify(PHIST)); }ca
    copre tanto il ticker sbagliato quanto il proxy caduto: 'nodata' e' Yahoo
    che risponde ma per quel simbolo/periodo non ha una serie utilizzabile,
    'symbol' e' Yahoo che dichiara il simbolo inesistente, il resto e' rete. */
+/* Le chiusure rettificate (dividendi inclusi) sono la scelta giusta, ma per
+   alcuni titoli Yahoo le restituisce corrotte: valori negativi, oppure un
+   rapporto adj/close che salta su e giù di decine di punti da un mese
+   all'altro. Due o più salti (> ADJ_JUMP) non sono mai plausibili. Un salto
+   solo lo è se ha la forma di un dividendo straordinario o di uno scorporo:
+   il rapporto sale (andando indietro nel tempo adj sconta il pagamento, mai il
+   contrario) e la chiusura scende almeno di ADJ_BACK volte la quota pagata
+   d = 1 − r_prec/r. Un salto del 25% con la chiusura ferma (Novo Nordisk a
+   Francoforte, febbraio 2026) non ha una causa. In questi casi si usa la
+   chiusura semplice: si perdono i dividendi, ma i rendimenti mensili tornano
+   veri. */
+const ADJ_JUMP=0.25, ADJ_MAXJUMPS=2, ADJ_BACK=0.5;
+function adjUsable(adj,close){
+  if(!adj)return true;
+  for(let i=0;i<adj.length;i++) if(adj[i]!=null&&!(adj[i]>0))return false;
+  if(!close)return true;
+  let prev=null, prevC=null, jumps=0;
+  for(let i=0;i<adj.length;i++){
+    const a=adj[i], c=close[i];
+    if(a==null||c==null||!(c>0))continue;
+    const r=a/c;
+    if(prev!=null&&Math.abs(r/prev-1)>ADJ_JUMP){
+      if(++jumps>=ADJ_MAXJUMPS||r<prev)return false;
+      const d=1-prev/r, dc=c/prevC-1;
+      if(!(dc<=-ADJ_BACK*d))return false;
+    }
+    prev=r; prevC=c;
+  }
+  return true;
+}
 function yHistory(sym,range,interval){
   const qs='?interval='+(interval||'1d')+'&range='+(range||'1y');
   return fetchJSON(yURL('query1',sym,qs),[yURL('query2',sym,qs)]).then(d=>{
     const r=d&&d.chart&&d.chart.result&&d.chart.result[0];
     if(!r||!r.timestamp)throw netErr('nodata');
     const ts=r.timestamp, q=r.indicators&&r.indicators.quote&&r.indicators.quote[0];
-    const cl=(r.indicators&&r.indicators.adjclose&&r.indicators.adjclose[0]&&r.indicators.adjclose[0].adjclose)||(q&&q.close)||[];
+    const adj=r.indicators&&r.indicators.adjclose&&r.indicators.adjclose[0]&&r.indicators.adjclose[0].adjclose;
+    const close=q&&q.close;
+    /* adjclose incoerente (vedi adjUsable): si ripiega sulla chiusura e lo si
+       segnala con pts.adjBad, che downloadHistory riporta nella riga di stato */
+    const bad=!!adj&&!adjUsable(adj,close);
+    const cl=(bad?close:(adj||close))||[];
     /* in unità intere come il prezzo di yQuote: lo storico si moltiplica per
        la quantità e il cambio della valuta intera (yMinor) */
     const pts=[], f=yMinor(r.meta).f;
     for(let i=0;i<ts.length;i++) if(cl[i]!=null) pts.push({t:ts[i]*1000,v:cl[i]*f});
     if(pts.length<2)throw netErr('nodata');
+    if(bad)pts.adjBad=true;
     return pts;
   });
 }
@@ -9385,6 +9421,24 @@ function oldestHoldingISO(){
   });
   return unknown?null:oldest;
 }
+/* La data più remota che il portafoglio conosce davvero: la prima transazione
+   di chi ne ha, la dateAdded di chi non ne ha. A differenza di
+   oldestHoldingISO() ignora le posizioni senza data invece di arrendersi: serve
+   proprio a dare loro un ingresso (vedi qtyAt). Stesse righe della serie
+   ricostruita: titoli con ticker e conti deposito. null se non c'è nessuna data. */
+function firstDatedISO(){
+  const ok=d=>/^\d{4}-\d{2}-\d{2}$/.test(d);
+  let first=null;
+  (S.positions||[]).forEach(p=>{
+    if(!p||!(p.ticker||isDeposit(p)))return;
+    const tx=p.tx||[];
+    const d=tx.length
+      ? tx.map(t=>String(t&&t.date||'').slice(0,10)).filter(ok).sort()[0]
+      : (ok(String(p.dateAdded||''))?p.dateAdded:null);
+    if(d&&(!first||d<first))first=d;
+  });
+  return first;
+}
 /* Yahoo accetta range del tipo "<n>y": si sceglie il gradino più piccolo che
    copre lo storico utile, con un anno di margine. `extra` allarga di qualche
    gradino (gli indici si scaricano una volta sola e devono restare validi
@@ -9427,12 +9481,16 @@ function downloadHistory(only){
   if(!tickers.length){ toast('No positions with a ticker','err'); return Promise.resolve(); }
   downloading=true; $('#btnHist').classList.add('spin');
   let done=0;
-  const fails=[];
+  const fails=[], adjBad=[];
   const status=()=>{ $('#histStatus').textContent='Downloading history… '+done+'/'+tickers.length; };
   status();
   const range=historyRange();
   return netQueue(tickers,t=>yHistory(t,range,'1mo')
-    .then(pts=>{ MHIST[t]={pts:pts,at:Date.now()}; done++; status(); },
+    .then(pts=>{
+      /* adjBad resta nella cache: dice che quella serie è a chiusure semplici */
+      MHIST[t]=pts.adjBad?{pts:pts,at:Date.now(),adjBad:1}:{pts:pts,at:Date.now()};
+      if(pts.adjBad)adjBad.push(t);
+      done++; status(); },
           e=>{ fails.push({t:t,kind:histFailKind(e)}); done++; status(); })
   ).then(()=>{
     downloading=false; $('#btnHist').classList.remove('spin');
@@ -9450,7 +9508,9 @@ function downloadHistory(only){
     const ko=fails.length, nSym=fails.filter(f=>f.kind==='symbol').length;
     $('#histStatus').textContent='History updated on '+fmtDate(new Date().toISOString())+
       ' · '+(tickers.length-ko)+'/'+tickers.length+' assets · last '+range.replace('y',' years')+
-      (ko?' ('+ko+' failed'+(nSym?', '+nSym+' with unknown symbol':'')+')':'');
+      (ko?' ('+ko+' failed'+(nSym?', '+nSym+' with unknown symbol':'')+')':'')+
+      (adjBad.length?' · '+adjBad.length+' with inconsistent adjusted prices, close used ('+
+        adjBad.sort().slice(0,4).join(', ')+(adjBad.length>4?'…':'')+')':'');
     renderPage(UI.page);
     toast(ko?'History downloaded · '+ko+' assets failed':'History downloaded',ko?'':'ok');
   });
@@ -12316,10 +12376,16 @@ function qtyAt(p,ts){
     const from=p.dateAdded;
     if(!/^\d{4}-\d{2}-\d{2}$/.test(String(from||''))){
       /* caso limite: dati vecchi mai migrati e senza transazioni da cui dedurre
-         la data. Si mantiene il comportamento storico per non perdere la serie. */
+         la data. Presente "da sempre" faceva partire la serie anni prima del
+         primo acquisto vero, con una posizione sola a fare il rendimento: si
+         ancora al primo movimento datato del portafoglio. Senza nessuna data
+         nel portafoglio resta presente da sempre, per non perdere la serie. */
+      const anchor=firstDatedISO(), iso0=isoOf(ts);
+      if(anchor&&iso0&&iso0<anchor)return {qty:0,cost:0,exact:false};
       devWarn('noDateAdded:'+(p.id||p.ticker||'?'),
         'posizione "'+(p.ticker||p.name||p.id)+'" senza dateAdded né transazioni: '+
-        'lo storico ricostruito la considera presente da sempre. '+
+        'lo storico ricostruito la considera presente '+
+        (anchor?'dal primo movimento datato del portafoglio ('+anchor+')':'da sempre')+'. '+
         'Imposta "In portafoglio dal" nella scheda per una serie corretta.');
       return flat;
     }
@@ -12357,6 +12423,13 @@ function qtyAt(p,ts){
   return {qty:q,cost:cost,exact:true,costEur:on?costE:null};
 }
 function reconstructedSeries(){
+  /* Una barra mensile di Yahoo ha il timestamp a inizio mese (il 1° alle 5 UTC
+     per gli USA, la mezzanotte locale per le borse europee) ma il prezzo di
+     fine mese: le quantità vanno lette alla fine dello stesso mese, sennò chi
+     compra a metà marzo non conta nel rendimento di aprile e chi vende continua
+     a contare. Mese locale come monthIdx; il mese in corso finisce adesso. */
+  const endOfBar=t=>{ const d=new Date(t);
+    return Math.min(Date.UTC(d.getFullYear(),d.getMonth()+1,0,12),Date.now()); };
   const titoli=S.positions.filter(p=>!isDeposit(p)&&p.ticker&&MHIST[p.ticker]&&MHIST[p.ticker].pts&&MHIST[p.ticker].pts.length>=2);
   if(!titoli.length)return null;
   const months={};
@@ -12394,7 +12467,7 @@ function reconstructedSeries(){
     const hold=[];
     rows.forEach(p=>{
       const price=priceMap[hk(p)][k]; if(price==null)return;
-      const at=qtyAt(p,months[k]);
+      const at=qtyAt(p,endOfBar(months[k]));
       if(at.qty<=0)return;
       const fx=fxRate(p.currency);
       value+=at.qty*price*fx;
@@ -12413,7 +12486,7 @@ function reconstructedSeries(){
          percentuali a quattro cifre senza aver reso niente. */
       if(prevHold){
         let v0=0,v1=0;
-        const da=isoOf(months[prevK]), a=isoOf(months[k]);
+        const da=isoOf(endOfBar(months[prevK])), a=isoOf(endOfBar(months[k]));
         prevHold.forEach(h=>{
           const pk=priceMap[h.tk][k]; if(pk==null)return;
           /* un conto rende solo con gli interessi del periodo: il saldo di
@@ -12636,10 +12709,13 @@ function undatedNote(){
   const u=undatedPositions();
   if(!u.length)return '';
   const names=u.slice(0,3).map(p=>esc(p.ticker)).join(', ')+(u.length>3?' e altre '+(u.length-3):'');
+  /* stessa ancora di qtyAt(): la nota dichiara la data che il grafico assume */
+  const anchor=firstDatedISO();
   return '<div style="margin-top:9px;color:var(--gold)"><b>'+u.length+
     (u.length===1?' posizione non ha':' posizioni non hanno')+' una data di inserimento</b> ('+names+
     '): nel grafico '+(u.length===1?'viene considerata presente':'vengono considerate presenti')+
-    ' da sempre. Apri la scheda del titolo e compila <b>Held since</b> per correggere.</div>';
+    (anchor?' dal primo movimento datato del portafoglio ('+esc(fmtDate(anchor))+')':' da sempre')+
+    '. Apri la scheda del titolo e compila <b>Held since</b> per correggere.</div>';
 }
 
 /* ==========================================================================
@@ -13376,6 +13452,22 @@ function downloadBenchmarks(){
     toast(ok?'Indices downloaded':'Download failed',ok?'ok':'err');
   });
 }
+/* La curva di un indice nel grafico, in % dal primo punto della serie del
+   portafoglio. Allineata per mese di calendario come benchStats(), non con
+   valueAt(): il primo punto della serie ha spesso il timestamp di una barra
+   europea (le 23 UTC dell'ultimo giorno del mese prima), e valueAt() gli
+   associava la barra del mese PRECEDENTE di un indice americano. L'indice
+   partiva così un mese prima del portafoglio e la legenda contava un mese in
+   più (MSCI World +55% invece di +47% sul backup del 4/12/2026). Un mese senza
+   barra dell'indice resta vuoto; senza barra nel primo mese non c'è una base
+   comune e la curva non si disegna. */
+function benchLine(pts,bd){
+  if(!pts||!pts.length||!bd||!bd.length)return null;
+  const bm={};
+  bd.forEach(q=>{ if(q&&q.v>0)bm[monthIdx(q.t)]=q.v; });
+  const bp=bm[monthIdx(pts[0].t)]; if(bp==null)return null;
+  return pts.map(p=>{ const v=bm[monthIdx(p.t)]; return {t:p.t,v:v!=null?(v/bp-1)*100:null}; });
+}
 function renderBenchmark(){
   const host=$('#benchChart'), leg=$('#benchLegend'); if(!host)return;
   const S1=currentHistSeries(), pts=S1.pts;
@@ -13393,10 +13485,8 @@ function renderBenchmark(){
   const series=[{key:'__p',label:'Portfolio',color:'var(--gold)',main:true,
     pts:pts.map(p=>({t:p.t,v:useTwr?p.twr:(base.value>0?(p.value/base.value-1)*100:0)}))}];
   BENCH_LIST.forEach(b=>{
-    const bd=BHIST.data[b.key]; if(!bd||!bd.length)return;
-    const bp=valueAt(bd,base.t); if(!bp)return;
-    series.push({key:b.key,label:b.label,color:b.color,
-      pts:pts.map(p=>{ const v=valueAt(bd,p.t); return {t:p.t,v:v!=null?(v/bp-1)*100:null}; })});
+    const line=benchLine(pts,BHIST.data[b.key]); if(!line)return;
+    series.push({key:b.key,label:b.label,color:b.color,pts:line});
   });
   leg.innerHTML=series.map(s=>{
     const last=s.pts.filter(p=>p.v!=null).slice(-1)[0];
