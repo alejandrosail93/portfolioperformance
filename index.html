@@ -12484,20 +12484,28 @@ function reconstructedSeries(){
          Il valore grezzo no: value/value[0] scambia ogni versamento per un
          guadagno, e un portafoglio che parte da una posizione sola arriva a
          percentuali a quattro cifre senza aver reso niente. */
+      /* pos e topW: righe del paniere di inizio periodo che entrano nel
+         rendimento del mese e peso della più grande. Dicono se il mese misura
+         un portafoglio o un titolo solo (filtro dei mesi di benchStats). */
+      let pos=null, topW=null;
       if(prevHold){
-        let v0=0,v1=0;
+        let v0=0,v1=0,top=0;
+        pos=0;
         const da=isoOf(endOfBar(months[prevK])), a=isoOf(endOfBar(months[k]));
         prevHold.forEach(h=>{
           const pk=priceMap[h.tk][k]; if(pk==null)return;
           /* un conto rende solo con gli interessi del periodo: il saldo di
              inizio periodo più quelli, al prezzo fisso 1 */
           const q1=isDeposit(h.p)?Math.max(0,h.qty+interest(h.p,da,a)):h.qty;
-          v0+=h.qty*h.price*h.fx; v1+=q1*pk*h.fx;
+          const w0=h.qty*h.price*h.fx;
+          v0+=w0; v1+=q1*pk*h.fx;
+          if(w0>0){ pos++; if(w0>top)top=w0; }
         });
         if(v0>0)chain*=v1/v0;
+        topW=v0>0?top/v0:null;
       }
       out.push({t:months[k],value:value,cost:cost,twr:(chain-1)*100,
-                gap:!!out.length&&(hole||jump)});
+                gap:!!out.length&&(hole||jump),pos:pos,topW:topW});
       hole=false; prevK=k; prevHold=hold;
     }else{
       /* mese coperto dai prezzi ma senza posizioni aperte: con il portafoglio
@@ -13328,6 +13336,11 @@ const BENCH_LIST=[
   {key:'BNDW',label:'Global Bonds',color:'#8b93ad'},
   {key:'GLD',label:'Gold',color:'#a072f0'}
 ];
+/* Mese "reale" per le metriche contro l'indice: a inizio mese almeno
+   REAL_MIN_POS posizioni e nessuna sopra REAL_MAX_TOP del paniere (i bordi
+   entrano). Regola fissa e dichiarata, senza impostazione: i primi mesi con
+   uno o due titoli misurano la fortuna su un titolo, non il portafoglio. */
+const REAL_MIN_POS=10, REAL_MAX_TOP=0.30;
 const BKEY='pf_v2_bench';
 let BHIST={data:{},at:0};
 const benchHidden={};
@@ -13352,9 +13365,16 @@ function valueAt(pts,t){
    mese senza barra dell'indice è semplicemente fuori dal confronto.
    Una coppia di punti si scarta se segue un buco della serie o se non sono
    due mesi consecutivi a 20–40 giorni di distanza (snapshot irregolari).
+   opts (facoltativo, {minPos,maxTop}): dopo quei due controlli scarta anche
+   i mesi con meno di minPos posizioni o una sopra maxTop a inizio mese
+   (pos/topW di reconstructedSeries), contati in thin. Un punto senza pos
+   (gli snapshot) resta. Senza opts il risultato è quello di sempre.
+   opts arriva come quarto argomento ma non è nella firma: test-rendimento.js
+   estrae la funzione cercando proprio "benchStats(pts,bd,rfAnnual)".
    -------------------------------------------------------------------------- */
 function benchStats(pts,bd,rfAnnual){
-  const out={n:0,dropped:0,outside:0,portAnn:null,benchAnn:null,excessAnn:null,
+  const opts=arguments[3];
+  const out={n:0,dropped:0,outside:0,thin:0,portAnn:null,benchAnn:null,excessAnn:null,
              beta:null,alphaAnn:null,te:null,ir:null,corr:null,years:[]};
   if(!pts||pts.length<2||!bd||!bd.length)return out;
   const bm={};
@@ -13365,6 +13385,7 @@ function benchStats(pts,bd,rfAnnual){
     const ga=1+num(a.twr)/100, gb=1+num(b.twr)/100;
     if(b.gap||days<20||days>40||mb-ma!==1||!(ga>0)){ out.dropped++; continue; }
     if(bm[ma]==null||bm[mb]==null){ out.outside++; continue; }
+    if(opts&&b.pos!=null&&(b.pos<opts.minPos||b.topW>opts.maxTop)){ out.thin++; continue; }
     rp.push(gb/ga-1); rb.push(bm[mb]/bm[ma]-1); ms.push(mb);
   }
   const n=out.n=rp.length;
@@ -13406,12 +13427,33 @@ function renderBenchStats(pts){
   const B=avail.filter(b=>b.key===want)[0]||avail.filter(b=>b.key==='URTH')[0]||avail[0];
   if(pick)pick.value=B.key;
   let rfv=num(S.settings.riskFree)/100; if(!isFinite(rfv))rfv=.02;
-  const R=benchStats(pts,BHIST.data[B.key],rfv);
+  /* metriche sui soli mesi "reali" (REAL_MIN_POS, REAL_MAX_TOP); il grafico
+     e la legenda restano su tutti i mesi, e una riga a parte dà i numeri su
+     tutti i mesi in comune, così si vede quanto pesa la regola */
+  const R=benchStats(pts,BHIST.data[B.key],rfv,{minPos:REAL_MIN_POS,maxTop:REAL_MAX_TOP});
+  const M=R.n+R.thin;
   const why=R.dropped?' · '+R.dropped+(R.dropped===1?' month excluded':' months excluded')+' for gaps or irregular snapshots':'';
+  const rule='at least '+REAL_MIN_POS+' positions and none above '+nf(REAL_MAX_TOP*100,0)+'% at the start of the month';
+  /* gli snapshot non hanno posizioni né pesi: il filtro non li tocca */
+  const snapNote=pts.some(p=>p.pos!==undefined)?'':' · filter not applicable to snapshots';
   if(R.n<3){
     host.innerHTML='<div class="statusline">The metrics need at least 3 months in common with '+esc(B.label)+
-      ' (now '+R.n+')'+why+'.</div>';
+      ' (now '+R.n+')'+(R.thin?' · '+R.thin+(R.thin===1?' month':' months')+' excluded by the rule ('+rule+')':'')+
+      why+snapNote+'.</div>';
     return;
+  }
+  const few=R.n<36?' · few months: indicative values':'';
+  let status;
+  if(R.thin>0){
+    const RA=benchStats(pts,BHIST.data[B.key],rfv);
+    status='<div class="statusline">Computed on '+R.n+' of '+M+' months in common with '+esc(B.label)+
+      ', only months with '+rule+' ('+R.thin+' excluded)'+why+few+'.</div>'+
+      '<div class="statusline">Across all '+M+' months: excess return '+
+      (RA.excessAnn!=null?pctv(RA.excessAnn*100):'n/a')+
+      ', alpha '+(RA.alphaAnn!=null?pctv(RA.alphaAnn*100):'n/a')+
+      ', beta '+(RA.beta!=null?nf(RA.beta,2):'n/a')+' (the chart shows every month).</div>';
+  }else{
+    status='<div class="statusline">Computed on '+R.n+' months in common with '+esc(B.label)+why+snapNote+few+'.</div>';
   }
   const nd='needs 12 months', full=R.beta!=null;
   const box=qbox;
@@ -13434,8 +13476,7 @@ function renderBenchStats(pts){
       '1 = ti muovi esattamente come l\'indice, 0 = nessun legame, −1 = all\'opposto.')+
   '</div>'+
   '<div class="tbl-scroll mt18"><table class="ytbl"><thead><tr><th>Year</th><th>Portfolio</th><th>Index</th><th>Difference</th></tr></thead>'+
-    '<tbody>'+yrs+'</tbody></table></div>'+
-  '<div class="statusline">Computed on '+R.n+' months in common with '+esc(B.label)+why+'.</div>';
+    '<tbody>'+yrs+'</tbody></table></div>'+status;
 }
 function downloadBenchmarks(){
   if(benchLoading)return;
