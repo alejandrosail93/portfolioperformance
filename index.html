@@ -1087,11 +1087,23 @@ html[data-theme="terra"] .filters select,html[data-theme="terra"] .filters input
 .ft-note:empty{display:none}
 .ft-note p{margin:0}
 .ft-note p+p{margin-top:5px}
+.ft-row.in .ft-num .d{color:var(--muted)}
+/* editor del piano per fattore: l'aspetto del <details> è quello di .bdet,
+   i campi sono .rb-in; nome a sinistra e tre colonne fisse, regge a 375 px */
+.ft-plan>summary .badge{margin-left:auto}
+.ft-plan .fp-in{padding:2px 14px 14px}
+.ft-plan .fp-grid{display:grid;grid-template-columns:minmax(0,1fr) repeat(3,64px);gap:6px 8px;align-items:center}
+.ft-plan .fp-r{text-align:right;white-space:nowrap}
+.ft-plan .fp-n{display:flex;align-items:center;gap:7px;min-width:0;font-weight:600}
+.ft-plan .fp-n .nt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ft-plan .fp-tip{margin:12px 0 10px}
 /* telefono: nome sopra, barra e numeri sotto */
 @media(max-width:560px){
   .ft-row{grid-template-columns:minmax(0,1fr) 12.5em;column-gap:10px}
   .ft-n{grid-column:1/-1}
   .ft-num{gap:8px}
+  .ft-plan .fp-grid{grid-template-columns:minmax(0,1fr) repeat(3,56px);gap:6px}
+  .ft-plan .fp-in{padding:2px 10px 12px}
 }
 .track{height:7px;border-radius:6px;background:var(--surface-2)}
 .track i{display:block;height:100%;border-radius:6px}
@@ -2253,10 +2265,12 @@ html[data-theme="glass-light"] .rb-row.lv2::before{background:color-mix(in srgb,
 
         <!-- tilt fattoriale: peso attuale di ogni fattore contro quello previsto dai Pesi previsti dei titoli -->
         <div class="card mt18" id="tiltCard">
-          <div class="card-hd"><h2><span class="chip t" id="chipTilt"></span> Factor tilt vs target</h2></div>
+          <div class="card-hd"><h2><span class="chip t" id="chipTilt"></span> Factor tilt vs target</h2>
+            <div class="right"><span class="sub" id="tiltRef"></span></div></div>
           <div class="card-bd">
             <div class="ft-head" id="tiltHead"></div>
             <div id="tiltBody"></div>
+            <div id="tiltPlan"></div>
             <div class="note ft-note" id="tiltNote"></div>
           </div>
         </div>
@@ -3683,6 +3697,61 @@ function tplanRows(positions,total,plan){
   if(cnt[''])rows.push({tier:'',noPlan:true,value:val['']||0,cur:pct(val['']||0),n:cnt['']});
   return rows;
 }
+/* Piano per fattore della card «Factor tilt»: per ogni fattore che l'utente
+   vuole nel confronto un target e una banda assoluta [min, max] in punti,
+   come il piano per tier. Nessun valore di partenza: un piano assente, vuoto
+   o senza righe valide vuol dire "piano non impostato" e la card usa i Pesi
+   previsti dei titoli. FPLAN_ORDER è FACTOR_ORDER senza 'Nessuno', scritto per
+   esteso perché normalizeState() gira prima di FACTOR_ORDER (un test controlla
+   che coincidano). FPLAN_BAND: i punti di banda seminati attorno a un target
+   nuovo. */
+const FPLAN_ORDER=['Market Beta','Value','Quality','Quality-Growth','Growth','Speculative','Diversifiers','Real Assets / Inflation Hedge'];
+const FPLAN_BAND=3;
+/* Una riga del piano, o null se il target non è un numero (riga fuori dal
+   piano; 0 è un target vero). Numeri fra 0 e 100; min o max mancanti o non
+   numerici = target ∓ FPLAN_BAND; poi la banda si allarga fino a contenere
+   il target. Pura. */
+function fplanClean(row){
+  const o=row&&typeof row==='object'?row:{};
+  const v=x=>{ const n=typeof x==='number'?x:x!=null&&/\d/.test(String(x))?num(x):NaN;
+    return isFinite(n)?Math.max(0,Math.min(100,n)):null; };
+  const t=v(o.target); if(t===null)return null;
+  const lo=v(o.min), hi=v(o.max);
+  const mn=lo===null?Math.max(0,t-FPLAN_BAND):lo, mx=hi===null?Math.min(100,t+FPLAN_BAND):hi;
+  return {target:t,min:Math.min(mn,t),max:Math.max(mx,t)};
+}
+/* Il piano pulito da settings.factorPlan: solo fattori di FPLAN_ORDER, solo
+   righe valide, nell'ordine di FPLAN_ORDER. Un valore che non è un oggetto
+   dà {}. Pura. */
+function fplanCfg(settings){
+  const raw=settings&&settings.factorPlan, o=raw&&typeof raw==='object'&&!Array.isArray(raw)?raw:{};
+  const out={};
+  FPLAN_ORDER.forEach(f=>{
+    if(!Object.prototype.hasOwnProperty.call(o,f))return;
+    const r=fplanClean(o[f]); if(r)out[f]=r;
+  });
+  return out;
+}
+function fplanOn(plan){ return !!plan&&typeof plan==='object'&&FPLAN_ORDER.some(f=>plan[f]); }
+function fplanSum(plan){ return FPLAN_ORDER.reduce((s,f)=>s+(plan&&plan[f]?num(plan[f].target):0),0); }
+/* Un campo del piano per fattore come lo scrive l'utente. Target vuoto o
+   senza cifre toglie la riga; un target nuovo semina min e max a ±FPLAN_BAND;
+   min o max vuoti tornano al valore seminato dal target. La riga si salva
+   pulita (banda che contiene il target). */
+function fplanSet(f,field,raw){
+  if(FPLAN_ORDER.indexOf(f)<0||['target','min','max'].indexOf(field)<0)return;
+  const plan=fplanCfg(S.settings), v=String(raw==null?'':raw).trim(), ok=/\d/.test(v);
+  const old=plan[f];
+  if(field==='target'){
+    if(!ok)delete plan[f];
+    else plan[f]=fplanClean(old?{target:v,min:old.min,max:old.max}:{target:v});
+  }else if(old){
+    const r={target:old.target,min:old.min,max:old.max};
+    r[field]=ok?v:null;
+    plan[f]=fplanClean(r);
+  }
+  S.settings.factorPlan=plan;
+}
 /* Registro delle decisioni della pagina Regole. Righe senza titolo, data o
    tipo valido si tolgono; i campi tornano ai loro tipi. Pura. */
 const RULES_OPS=['buy','sell','review'];
@@ -3720,7 +3789,7 @@ const UI={
   txEditId:null,
   expo:{level:'cat',leaf:null},
   perf:{size:'peso',per:'1G'},
-  rbMode:'cat', rbOpen:{}, rbcSort:{k:'prio',dir:-1}, rbcType:'all', editWatch:null,
+  rbMode:'cat', rbOpen:{}, ftPlanOpen:false, rbcSort:{k:'prio',dir:-1}, rbcType:'all', editWatch:null,
   /* pagina Regole: titolo scelto nelle schede, spunte delle caselle manuali
      (solo per questa sessione), quantità e motivo scritti nella scheda Vendita */
   rulesSell:null, rulesTicks:{}, rulesParOpen:null, rulesSellQty:{}, rulesSellWhy:{}, rulesTaxSel:'std',
@@ -3856,6 +3925,12 @@ function normalizeState(){
   if(S.settings&&S.settings.tierPlan!==undefined){
     const v=tplanCfg(S.settings);
     if(JSON.stringify(v)!==JSON.stringify(S.settings.tierPlan)){ S.settings.tierPlan=v; dirty=true; }
+  }
+  /* piano per fattore della card Factor tilt: solo fattori noti e righe
+     valide. Se manca resta assente: nessun default */
+  if(S.settings&&S.settings.factorPlan!==undefined){
+    const v=fplanCfg(S.settings);
+    if(JSON.stringify(v)!==JSON.stringify(S.settings.factorPlan)){ S.settings.factorPlan=v; dirty=true; }
   }
   /* registro delle decisioni: un valore che non è un array (null, un oggetto)
      torna [], le righe guaste si tolgono. Se manca del tutto ci pensa il
@@ -9263,9 +9338,15 @@ function ptv(n,d){
   const v=Number(n)||0, k=Math.pow(10,d), r=Math.round(Math.abs(v)*k)/k;
   return (r===0?'':v>0?'+':'−')+nf(r,d)+' pt';
 }
-function factorTilt(rows){
-  const res={status:'ok',rows:[],total:0,over:null,under:null,unlabeled:null,used:{n:0,value:0},
-    excl:{noTarget:{n:0,value:0,pct:0},deposits:{n:0,value:0}},targetSum:0};
+/* plan (facoltativo): il piano per fattore dell'utente. Senza piano, o con
+   un piano senza righe valide, il riferimento sono i Pesi previsti dei titoli
+   (ref 'positions'); con un piano il calcolo è factorTiltPlan(). */
+function factorTilt(rows,plan){
+  const P=plan&&typeof plan==='object'?fplanCfg({factorPlan:plan}):null;
+  if(P&&fplanOn(P))return factorTiltPlan(rows,P);
+  const res={status:'ok',ref:'positions',rows:[],total:0,over:null,under:null,unlabeled:null,used:{n:0,value:0},
+    excl:{noTarget:{n:0,value:0,pct:0},deposits:{n:0,value:0},noFactor:{n:0,value:0,pct:0},outOfPlan:{n:0,value:0,pct:0,keys:[]}},
+    targetSum:0,planSum:0};
   const set=[]; let secVal=0;
   (rows||[]).forEach(p=>{
     if(!p)return;
@@ -9290,7 +9371,7 @@ function factorTilt(rows){
     if(!(cur>0||tgt>0))return;
     const diff=cur-tgt;
     res.rows.push({key:k,n:b.n,cur:cur,tgt:tgt,diff:diff,
-      state:Math.abs(diff)<FTILT_OK?'ok':diff>0?'over':'under'});
+      state:Math.abs(diff)<FTILT_OK?'ok':diff>0?'over':'under',band:null});
   });
   res.total=res.rows.reduce((s,r)=>s+Math.abs(r.diff),0)/2;
   res.rows.forEach(r=>{
@@ -9303,13 +9384,71 @@ function factorTilt(rows){
   if(set.every(x=>x.f==='Nessuno'))res.status='no-factor';
   return res;
 }
-/* La card della Dashboard. Solo percentuali e punti, mai importi: la privacy
-   non la riguarda. Scala delle barre simmetrica, almeno ±5 punti, così uno
-   scostamento minimo non riempie la barra. */
+/* Il tilt rispetto al piano per fattore P (già pulito, con almeno una riga).
+   Insieme: le posizioni attive meno i conti deposito, i titoli senza fattore
+   e quelli con un fattore fuori dal piano, tutti dichiarati in excl con la
+   quota del valore dei titoli. I Pesi previsti dei titoli non si leggono.
+   Target e bande si scalano per 100/Σ target (un piano a 200 vale come uno
+   a 100); con Σ target = 0 restano come sono. Stato di riga dalla banda,
+   estremi compresi con tolleranza 1e-9: 'in', 'over', 'under'; lo
+   scostamento resta attuale − target. Pura. */
+function factorTiltPlan(rows,P){
+  const res={status:'ok',ref:'plan',rows:[],total:0,over:null,under:null,unlabeled:null,used:{n:0,value:0},
+    excl:{noTarget:{n:0,value:0,pct:0},deposits:{n:0,value:0},noFactor:{n:0,value:0,pct:0},outOfPlan:{n:0,value:0,pct:0,keys:[]}},
+    targetSum:0,planSum:fplanSum(P)};
+  const set=[], oop={}; let secVal=0, secN=0;
+  (rows||[]).forEach(p=>{
+    if(!p)return;
+    const v=Math.max(0,num(p._value));
+    if(isDeposit(p)){ res.excl.deposits.n++; res.excl.deposits.value+=v; return; }
+    secVal+=v; secN++;
+    const f=normFactor(p.factor);
+    if(f==='Nessuno'){ res.excl.noFactor.n++; res.excl.noFactor.value+=v; return; }
+    if(!P[f]){ res.excl.outOfPlan.n++; res.excl.outOfPlan.value+=v; oop[f]=1; return; }
+    set.push({f:f,v:v});
+  });
+  res.excl.noFactor.pct=secVal>0?res.excl.noFactor.value/secVal*100:0;
+  res.excl.outOfPlan.pct=secVal>0?res.excl.outOfPlan.value/secVal*100:0;
+  res.excl.outOfPlan.keys=FPLAN_ORDER.filter(f=>oop[f]);
+  let V=0; set.forEach(x=>{ V+=x.v; });
+  res.used={n:set.length,value:V};
+  if(!secN){ res.status='no-positions'; return res; }
+  if(!set.length){ res.status=res.excl.outOfPlan.n?'no-match':'no-factor'; return res; }
+  if(!(V>0)){ res.status='no-value'; return res; }
+  const by={}, k=res.planSum>0?100/res.planSum:1, e=1e-9;
+  set.forEach(x=>{ const b=by[x.f]||(by[x.f]={n:0,v:0}); b.n++; b.v+=x.v; });
+  FPLAN_ORDER.forEach(f=>{
+    const pr=P[f]; if(!pr)return;
+    const b=by[f]||{n:0,v:0}, cur=b.v/V*100, tgt=pr.target*k, band={min:pr.min*k,max:pr.max*k};
+    if(!(cur>0||tgt>0))return;
+    res.rows.push({key:f,n:b.n,cur:cur,tgt:tgt,diff:cur-tgt,band:band,
+      state:cur<band.min-e?'under':cur>band.max+e?'over':'in'});
+  });
+  res.total=res.rows.reduce((s,r)=>s+Math.abs(r.diff),0)/2;
+  res.rows.forEach(r=>{
+    if(r.state==='over'&&(!res.over||r.diff>res.over.diff))res.over={key:r.key,diff:r.diff};
+    if(r.state==='under'&&(!res.under||r.diff<res.under.diff))res.under={key:r.key,diff:r.diff};
+  });
+  return res;
+}
+/* La card della Dashboard: la card e, sotto le righe, l'editor del piano per
+   fattore. Il riferimento è il piano se ha almeno una riga, altrimenti i Pesi
+   previsti dei titoli. */
 function renderFactorTilt(){
-  const head=$('#tiltHead'), body=$('#tiltBody'), note=$('#tiltNote');
+  const plan=fplanCfg(S.settings);
+  renderTiltCard(plan);
+  renderFactorPlan(plan);
+}
+/* Solo percentuali e punti, mai importi: la privacy non la riguarda. Scala
+   delle barre simmetrica, almeno ±5 punti, così uno scostamento minimo non
+   riempie la barra. Con il piano lo stato di riga viene dalla banda e il
+   numero è sempre lo scostamento vero (grigio dentro la banda). */
+function renderTiltCard(plan){
+  const head=$('#tiltHead'), body=$('#tiltBody'), note=$('#tiltNote'), ref=$('#tiltRef');
   if(!head||!body||!note)return;
-  const r=factorTilt(activePositions());
+  const on=fplanOn(plan);
+  const r=factorTilt(activePositions(),on?plan:null);
+  if(ref)ref.textContent=on?'vs your factor plan':'vs position targets';
   const pc=v=>nf(v,1)+'%';
   const titoli=n=>n+(n===1?' asset':' assets');
   const msg=(t,sub)=>'<div class="empty ft-empty"><div class="sm">'+esc(t)+'</div>'+
@@ -9319,49 +9458,132 @@ function renderFactorTilt(){
   if(r.status==='no-target'){
     body.innerHTML=msg('Set a target weight on your positions to compare factors with your plan.',
       'Il peso previsto si imposta nella scheda del titolo (<b>Target weight (%)</b>) '+
-      'o nella colonna <b>Peso previsto %</b> del CSV.');
+      'o nella colonna <b>Peso previsto %</b> del CSV. Oppure scrivi tu quanto vuoi in ogni fattore in '+
+      '<b>Factor plan</b>, qui sotto.');
     return;
   }
   if(r.status==='no-value'){ body.innerHTML=msg('Prices are missing: refresh prices to compute the tilt.'); return; }
+  if(r.status==='no-match'){
+    const k=r.excl.outOfPlan.keys;
+    body.innerHTML=msg('None of your positions has a factor in the plan.',
+      'Il confronto usa solo i fattori che hai scritto in <b>Factor plan</b>'+
+      (k.length?'; i tuoi titoli sono in '+esc(k.join(', '))+'':'')+
+      '. Aggiungi una riga al piano per questi fattori, oppure cambia il fattore dei titoli nella loro scheda.');
+    return;
+  }
   const sc=Math.max(5,r.rows.reduce((m,x)=>Math.max(m,Math.abs(x.diff)),0));
-  const parola={over:'overweight',under:'underweight',ok:'in line'};
-  /* FACTOR_ORDER chiude con Nessuno: resta in fondo */
+  const parola={over:'overweight',under:'underweight',ok:'in line','in':'in band'};
+  const fascia=x=>x.band?'band '+nfx(x.band.min,1)+'–'+nfx(x.band.max,1)+'%':'';
+  /* FACTOR_ORDER chiude con Nessuno: resta in fondo (senza piano) */
   const righe=r.rows.map(x=>{
     const col=FACTOR_COLORS[x.key]||'var(--muted)';
     const w=Math.min(100,Math.abs(x.diff)/sc*100), d=x.state==='ok'?ptv(0):ptv(x.diff);
-    const info=x.key+': '+pc(x.cur)+' now, '+pc(x.tgt)+' target';
+    const info=x.key+': '+pc(x.cur)+' now, '+pc(x.tgt)+' target', bd=fascia(x);
     const bar=(lato,on)=>'<div class="ft-half '+lato+'"><i style="width:'+(on?+w.toFixed(2):0)+'%;background:'+col+'"></i></div>';
-    return '<div class="ft-row '+x.state+(x.key==='Nessuno'?' ft-none':'')+'" role="listitem" title="'+esc(info+' · '+titoli(x.n))+'" '+
-      'aria-label="'+esc(info+', '+d+' '+parola[x.state]+', '+titoli(x.n))+'">'+
+    return '<div class="ft-row '+x.state+(x.key==='Nessuno'?' ft-none':'')+'" role="listitem" title="'+esc(info+(bd?' · '+bd:'')+' · '+titoli(x.n))+'" '+
+      'aria-label="'+esc(info+(bd?', '+bd:'')+', '+d+' '+parola[x.state]+', '+titoli(x.n))+'">'+
       '<div class="ft-n"><span class="ft-dot" style="background:'+col+'"></span><span class="nt">'+esc(x.key)+'</span></div>'+
       '<div class="ft-bar" aria-hidden="true">'+bar('l',x.diff<0)+bar('r',x.diff>0)+'</div>'+
       '<div class="ft-num"><span class="cv">'+pc(x.cur)+' → '+pc(x.tgt)+'</span><span class="d">'+d+'</span></div></div>';
   }).join('');
   const lista='<div class="ft-list" role="list">'+righe+'</div>';
   if(r.status==='no-factor'){
-    body.innerHTML=msg('Assign a factor to your positions to see the tilt.')+lista;
+    body.innerHTML=msg('Assign a factor to your positions to see the tilt.')+(r.rows.length?lista:'');
   } else {
     const pill=(l,o)=>'<span class="ft-pill">'+l+' · <b>'+esc(o.key)+' '+ptv(o.diff)+'</b></span>';
     head.innerHTML='<div class="ft-big"><span class="v">'+pc(r.total)+'</span>'+
-      '<span class="l">of capital to move to match the target</span></div><div class="ft-pills">'+
+      '<span class="l">of capital to move to match the '+(on?'plan':'target')+'</span></div><div class="ft-pills">'+
       (r.over||r.under?(r.over?pill('Most overweight',r.over):'')+(r.under?pill('Most underweight',r.under):'')
-        :'<span class="ft-pill">In line with target</span>')+'</div>';
+        :'<span class="ft-pill">'+(on?'Within the plan bands':'In line with target')+'</span>')+'</div>';
     body.innerHTML=lista;
   }
-  const nT=r.excl.noTarget.n, nD=r.excl.deposits.n;
-  const p=[
-    'Confronta il peso attuale (valore di mercato) di ogni fattore con quello previsto, cioè la somma dei '+
-    '<b>Pesi previsti</b> dei titoli con quel fattore. Misura le etichette che assegni tu: l\'app non ha dati '+
-    'fondamentali per stimare Value, Quality o Size. Positivo = sovrappeso rispetto al piano. '+
-    'Scala delle barre: ±'+nfx(sc,1)+' pt.'];
-  if(nT)p.push('<b>'+(nT===1?'1 titolo senza peso previsto escluso':nT+' titoli senza peso previsto esclusi')+'</b>: '+
-    pc(r.excl.noTarget.pct)+' del valore dei titoli.');
-  if(nD)p.push(nD===1?'1 conto deposito escluso.':nD+' conti deposito esclusi.');
-  if(r.targetSum<99.5||r.targetSum>100.5)p.push('I pesi previsti dei titoli considerati sommano al '+nfx(r.targetSum,1)+
-    '%: sono riportati a 100%, per questo i numeri possono differire da quelli di Ribilanciamento, che non li normalizza.');
-  if(r.unlabeled)p.push(pc(r.unlabeled.cur)+' del capitale non ha un fattore.');
+  const quota=o=>pc(o.pct)+' del valore dei titoli.';
+  const nD=r.excl.deposits.n, p=[];
+  if(on){
+    const nF=r.excl.noFactor.n, nO=r.excl.outOfPlan.n;
+    p.push('Confronta il peso attuale (valore di mercato) di ogni fattore con il piano che hai scritto in '+
+      '<b>Factor plan</b>: target e fascia. Dentro la fascia = in linea. Misura le etichette che assegni tu: '+
+      'l\'app non ha dati fondamentali per stimare Value, Quality o Size. Scala delle barre: ±'+nfx(sc,1)+' pt.');
+    if(nF)p.push('<b>'+(nF===1?'1 titolo senza fattore escluso':nF+' titoli senza fattore esclusi')+'</b>: '+quota(r.excl.noFactor));
+    if(nO)p.push('<b>'+(nO===1?'1 titolo in un fattore fuori dal piano escluso':nO+' titoli in fattori fuori dal piano esclusi')+
+      '</b> ('+esc(r.excl.outOfPlan.keys.join(', '))+'): '+quota(r.excl.outOfPlan));
+    if(nD)p.push(nD===1?'1 conto deposito escluso.':nD+' conti deposito esclusi.');
+    if(r.planSum<99.5||r.planSum>100.5)p.push('Il piano somma al '+nfx(r.planSum,1)+
+      '%: è riportato a 100% (target e fasce in proporzione).');
+  } else {
+    const nT=r.excl.noTarget.n;
+    p.push('Confronta il peso attuale (valore di mercato) di ogni fattore con quello previsto, cioè la somma dei '+
+      '<b>Pesi previsti</b> dei titoli con quel fattore. Misura le etichette che assegni tu: l\'app non ha dati '+
+      'fondamentali per stimare Value, Quality o Size. Positivo = sovrappeso rispetto al piano. '+
+      'Scala delle barre: ±'+nfx(sc,1)+' pt. Per decidere tu quanto vuoi in ogni fattore, apri «Factor plan» qui sotto.');
+    if(nT)p.push('<b>'+(nT===1?'1 titolo senza peso previsto escluso':nT+' titoli senza peso previsto esclusi')+'</b>: '+
+      quota(r.excl.noTarget));
+    if(nD)p.push(nD===1?'1 conto deposito escluso.':nD+' conti deposito esclusi.');
+    if(r.targetSum<99.5||r.targetSum>100.5)p.push('I pesi previsti dei titoli considerati sommano al '+nfx(r.targetSum,1)+
+      '%: sono riportati a 100%, per questo i numeri possono differire da quelli di Ribilanciamento, che non li normalizza.');
+    if(r.unlabeled)p.push(pc(r.unlabeled.cur)+' del capitale non ha un fattore.');
+  }
   p.push('Un ETF ha un solo fattore, anche se la sua composizione ne mescola più d\'uno.');
   note.innerHTML=p.map(t=>'<p>'+t+'</p>').join('');
+}
+/* Il badge della somma del piano: «not set» senza righe, altrimenti Σ in
+   verde fra 99,5 e 100,5 e in rosso fuori (il numero dice comunque quanto). */
+function ftPlanBadge(plan){
+  if(!fplanOn(plan))return {txt:'not set',cls:'badge'};
+  const t=fplanSum(plan);
+  return {txt:'Σ '+nf(t,1)+'%',cls:'badge '+(t>=99.5&&t<=100.5?'u':'d')};
+}
+/* L'editor del piano per fattore, in un <details> chiuso sotto le righe. Non
+   si riscrive se il fuoco è dentro (si sta compilando un campo), salvo
+   force; i cambi li gestisce ftPlanChange(), che aggiorna solo il necessario. */
+function renderFactorPlan(plan,force){
+  const box=$('#tiltPlan'); if(!box)return;
+  const a=typeof document!=='undefined'?document.activeElement:null;
+  if(!force&&a&&box.contains&&box.contains(a))return;
+  const cell=(f,k,v)=>'<input class="rb-in" type="text" inputmode="decimal" data-fp="'+esc(f+':'+k)+'" value="'+
+    (v==null?'':fnum(v))+'" placeholder="—" aria-label="'+esc(f+' '+k+' %')+'">';
+  const rows=FPLAN_ORDER.map(f=>{ const r=plan[f]||{};
+    return '<div class="fp-n"><span class="ft-dot" style="background:'+(FACTOR_COLORS[f]||'var(--muted)')+'"></span>'+
+      '<span class="nt" title="'+esc(f)+'">'+esc(f)+'</span></div>'+cell(f,'target',r.target)+cell(f,'min',r.min)+cell(f,'max',r.max);
+  }).join('');
+  const b=ftPlanBadge(plan);
+  box.innerHTML='<details class="bdet ft-plan"'+(UI.ftPlanOpen?' open':'')+'><summary>Factor plan '+
+    '<span class="'+b.cls+'" id="ftPlanSum">'+esc(b.txt)+'</span></summary><div class="fp-in">'+
+    '<div class="fp-grid" role="group" aria-label="Factor plan"><span class="sub">Factor</span>'+
+    '<span class="sub fp-r">Target %</span><span class="sub fp-r">Min %</span><span class="sub fp-r">Max %</span>'+rows+'</div>'+
+    '<p class="note fp-tip">Scrivi quanto vuoi in ogni fattore: lascia vuoto il target per escluderlo dal confronto, '+
+    '0 per dire che non lo vuoi. Min e max sono la fascia in cui il peso ti va bene; li riempio io (±3 punti) la prima volta.</p>'+
+    '<button class="btn btn-ghost btn-sm" type="button" id="ftPlanClear"'+(fplanOn(plan)?'':' hidden')+'>Clear plan</button>'+
+    '</div></details>';
+}
+/* Un campo dell'editor cambiato (Invio o uscita dal campo): scrive il piano,
+   salva, poi rimette nei campi della riga i valori puliti (il target
+   corretto, min e max appena nati o allargati), il badge, il pulsante e la
+   card sopra. L'editor non si riscrive; mai renderAll(). */
+function ftPlanChange(el){
+  const key=el&&el.getAttribute?el.getAttribute('data-fp')||'':'', i=key.lastIndexOf(':');
+  if(i<1)return;
+  const f=key.slice(0,i), field=key.slice(i+1), box=$('#tiltPlan');
+  fplanSet(f,field,el.value);
+  save();
+  const plan=fplanCfg(S.settings), row=plan[f];
+  Array.prototype.forEach.call(box.querySelectorAll('[data-fp]'),x=>{
+    const k=x.getAttribute('data-fp')||'', j=k.lastIndexOf(':');
+    if(k.slice(0,j)!==f)return;
+    const want=row?fnum(row[k.slice(j+1)]):'';
+    if(x.value!==want)x.value=want;
+  });
+  const b=ftPlanBadge(plan), sum=$('#ftPlanSum'), clr=$('#ftPlanClear');
+  if(sum){ sum.textContent=b.txt; sum.className=b.cls; }
+  if(clr)clr.hidden=!fplanOn(plan);
+  renderTiltCard(plan);
+}
+/* «Clear plan»: con conferma, toglie il piano e si torna ai Pesi previsti. */
+function ftPlanClear(){
+  if(!confirm('Remove your factor plan and go back to the position targets?'))return;
+  delete S.settings.factorPlan; save();
+  const plan=fplanCfg(S.settings);
+  renderTiltCard(plan); renderFactorPlan(plan,true);
 }
 
 /* ==========================================================================
@@ -15245,6 +15467,16 @@ function wire(){
     if(!confirm('Restore the default target and band of every tier? Your changes will be lost.'))return;
     S.settings.tierPlan=tplanCfg({}); save(); renderRebalance(); toast('Default bands restored','ok');
   });
+
+  /* --- piano per fattore nella card Factor tilt: listener delegati sul
+     contenitore fisso, perché l'editor dentro si riscrive. Si salva al
+     change (Invio o uscita dal campo), non a ogni tasto. toggle non risale:
+     lo si ascolta in cattura --- */
+  const tp=$('#tiltPlan');
+  tp.addEventListener('change',e=>{ if(e.target&&e.target.matches&&e.target.matches('[data-fp]'))ftPlanChange(e.target); });
+  tp.addEventListener('click',e=>{ if(e.target&&e.target.closest&&e.target.closest('#ftPlanClear'))ftPlanClear(); });
+  tp.addEventListener('toggle',e=>{ const d=e.target;
+    if(d&&d.classList&&d.classList.contains('ft-plan'))UI.ftPlanOpen=!!d.open; },true);
 
   /* --- watchlist --- */
   $('#btnAddWatch').addEventListener('click',()=>openWatch(null));
