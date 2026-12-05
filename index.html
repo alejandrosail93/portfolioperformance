@@ -1047,6 +1047,52 @@ html[data-theme="terra"] .filters select,html[data-theme="terra"] .filters input
 .cr .top .a{font-weight:700;flex:none;font-variant-numeric:tabular-nums}
 .cr .top .pc{font-size:11.5px;font-weight:650;flex:none;margin-left:auto;font-variant-numeric:tabular-nums}
 .contrib .note.miss{margin:2px 0 0;font-size:12px}
+
+/* --- tilt fattoriale (Dashboard): barre divergenti dall'asse centrale,
+   sovrappeso a destra e sottopeso a sinistra; la colonna dei numeri ha una
+   larghezza fissa (in em), così l'asse è allineato in tutte le righe; il colore è quello del fattore
+   (FACTOR_COLORS, in linea nel markup), il resto solo variabili del tema.
+   Nessuna transizione: nulla da spegnere con «Riduci movimento». --- */
+.ft-head{display:flex;align-items:center;flex-wrap:wrap;gap:10px 18px;padding-bottom:12px;margin-bottom:14px;
+  border-bottom:1px solid var(--line-soft)}
+.ft-head:empty{display:none}
+.ft-big{display:flex;align-items:baseline;flex-wrap:wrap;column-gap:8px;row-gap:2px;min-width:0}
+.ft-big .v{font-size:22px;font-weight:750;letter-spacing:-.3px;font-variant-numeric:tabular-nums}
+.ft-big .l{font-size:12.5px;font-weight:650;color:var(--muted)}
+.ft-pills{display:flex;flex-wrap:wrap;gap:6px;margin-left:auto}
+.ft-pill{display:inline-flex;align-items:baseline;gap:5px;padding:3px 10px;border-radius:20px;background:var(--surface-2);
+  border:1px solid var(--line);font-size:12px;font-weight:600;color:var(--muted)}
+.ft-pill b{color:var(--ink);font-weight:700;font-variant-numeric:tabular-nums}
+.ft-list{display:flex;flex-direction:column;gap:10px}
+.ft-row{display:grid;grid-template-columns:minmax(110px,1fr) minmax(0,2.4fr) 13.5em;align-items:center;
+  gap:5px 14px;font-size:12.5px}
+.ft-row.ft-none{opacity:.6}
+.ft-n{display:flex;align-items:center;gap:7px;min-width:0;font-weight:600}
+.ft-n .nt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ft-dot{width:9px;height:9px;border-radius:3px;flex:none}
+.ft-bar{position:relative;display:grid;grid-template-columns:1fr 1fr;height:9px;min-width:0}
+.ft-bar::after{content:'';position:absolute;left:50%;top:-3px;bottom:-3px;width:1px;margin-left:-.5px;background:var(--muted)}
+.ft-half{display:flex;height:100%;background:var(--surface-2);overflow:hidden}
+.ft-half.l{justify-content:flex-end;border-radius:5px 0 0 5px}
+.ft-half.r{border-radius:0 5px 5px 0}
+.ft-half i{display:block;height:100%}
+.ft-num{display:flex;align-items:baseline;justify-content:flex-end;gap:10px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.ft-num .cv{color:var(--muted)}
+.ft-num .d{font-weight:700;min-width:56px;text-align:right}
+.ft-row.ok .ft-num .d{color:var(--muted)}
+.ft-empty{padding:16px}
+.ft-empty .ft-sub{margin-top:6px}
+.ft-list+.ft-empty,.ft-empty+.ft-list{margin-top:12px}
+.ft-note{margin-top:14px}
+.ft-note:empty{display:none}
+.ft-note p{margin:0}
+.ft-note p+p{margin-top:5px}
+/* telefono: nome sopra, barra e numeri sotto */
+@media(max-width:560px){
+  .ft-row{grid-template-columns:minmax(0,1fr) 12.5em;column-gap:10px}
+  .ft-n{grid-column:1/-1}
+  .ft-num{gap:8px}
+}
 .track{height:7px;border-radius:6px;background:var(--surface-2)}
 .track i{display:block;height:100%;border-radius:6px}
 .track.bi{display:flex}
@@ -2202,6 +2248,16 @@ html[data-theme="glass-light"] .rb-row.lv2::before{background:color-mix(in srgb,
               <span class="fcount" id="contribSub"></span>
             </div>
             <div class="card-bd"><div class="ctot" id="contribTot"></div><div class="contrib" id="contrib"></div></div>
+          </div>
+        </div>
+
+        <!-- tilt fattoriale: peso attuale di ogni fattore contro quello previsto dai Pesi previsti dei titoli -->
+        <div class="card mt18" id="tiltCard">
+          <div class="card-hd"><h2><span class="chip t" id="chipTilt"></span> Factor tilt vs target</h2></div>
+          <div class="card-bd">
+            <div class="ft-head" id="tiltHead"></div>
+            <div id="tiltBody"></div>
+            <div class="note ft-note" id="tiltNote"></div>
           </div>
         </div>
 
@@ -9189,6 +9245,125 @@ function renderEtfList(){
   $$('#etfList .etf-row').forEach(el=>el.addEventListener('click',()=>openDrawer(el.getAttribute('data-id'))));
 }
 
+/* ---------- tilt fattoriale: scostamento dal piano (Dashboard) ----------
+   Per ogni fattore (l'etichetta che si assegna a mano a ogni titolo), di
+   quanti punti il peso attuale sul valore di mercato si discosta da quello
+   previsto, cioè dalla somma dei Pesi previsti dei titoli con quel fattore.
+   Non è un'esposizione stimata ai fattori accademici: l'app non ha dati
+   fondamentali. Insieme di calcolo: le posizioni attive meno i conti deposito
+   e meno i titoli senza peso previsto (stessa regola di rbcRows; 0 è un
+   target vero). Pesi attuali e previsti sono riportati a 100 sullo stesso
+   insieme, così gli scostamenti sommano a 0; «Nessuno» è un gruppo come gli
+   altri nel conto, ma non è mai il maggiore sovrappeso o sottopeso. */
+const FTILT_OK=0.5;
+/* punti percentuali, come pctv ma con «pt»: il segno si decide sul valore
+   arrotondato (−0,04 con una cifra è «0,0 pt», senza segno) */
+function ptv(n,d){
+  d=d==null?1:d;
+  const v=Number(n)||0, k=Math.pow(10,d), r=Math.round(Math.abs(v)*k)/k;
+  return (r===0?'':v>0?'+':'−')+nf(r,d)+' pt';
+}
+function factorTilt(rows){
+  const res={status:'ok',rows:[],total:0,over:null,under:null,unlabeled:null,used:{n:0,value:0},
+    excl:{noTarget:{n:0,value:0,pct:0},deposits:{n:0,value:0}},targetSum:0};
+  const set=[]; let secVal=0;
+  (rows||[]).forEach(p=>{
+    if(!p)return;
+    const v=Math.max(0,num(p._value)), raw=p.targetWeight;
+    if(isDeposit(p)){ res.excl.deposits.n++; res.excl.deposits.value+=v; return; }
+    secVal+=v;
+    if(raw==null||!/\d/.test(String(raw))){ res.excl.noTarget.n++; res.excl.noTarget.value+=v; return; }
+    set.push({f:normFactor(p.factor),v:v,t:Math.max(0,num(raw))});
+  });
+  res.excl.noTarget.pct=secVal>0?res.excl.noTarget.value/secVal*100:0;
+  let V=0,Ts=0;
+  set.forEach(x=>{ V+=x.v; Ts+=x.t; });
+  res.used={n:set.length,value:V}; res.targetSum=Ts;
+  if(!set.length&&!res.excl.noTarget.n){ res.status='no-positions'; return res; }
+  if(!set.length||!(Ts>0)){ res.status='no-target'; return res; }
+  if(!(V>0)){ res.status='no-value'; return res; }
+  const by={};
+  set.forEach(x=>{ const b=by[x.f]||(by[x.f]={n:0,v:0,t:0}); b.n++; b.v+=x.v; b.t+=x.t; });
+  FACTOR_ORDER.forEach(k=>{
+    const b=by[k]; if(!b)return;
+    const cur=b.v/V*100, tgt=b.t/Ts*100;
+    if(!(cur>0||tgt>0))return;
+    const diff=cur-tgt;
+    res.rows.push({key:k,n:b.n,cur:cur,tgt:tgt,diff:diff,
+      state:Math.abs(diff)<FTILT_OK?'ok':diff>0?'over':'under'});
+  });
+  res.total=res.rows.reduce((s,r)=>s+Math.abs(r.diff),0)/2;
+  res.rows.forEach(r=>{
+    if(r.key==='Nessuno')return;
+    if(r.diff>=FTILT_OK&&(!res.over||r.diff>res.over.diff))res.over={key:r.key,diff:r.diff};
+    if(r.diff<=-FTILT_OK&&(!res.under||r.diff<res.under.diff))res.under={key:r.key,diff:r.diff};
+  });
+  const nes=res.rows.filter(r=>r.key==='Nessuno')[0];
+  if(nes&&nes.cur>0)res.unlabeled={cur:nes.cur,tgt:nes.tgt};
+  if(set.every(x=>x.f==='Nessuno'))res.status='no-factor';
+  return res;
+}
+/* La card della Dashboard. Solo percentuali e punti, mai importi: la privacy
+   non la riguarda. Scala delle barre simmetrica, almeno ±5 punti, così uno
+   scostamento minimo non riempie la barra. */
+function renderFactorTilt(){
+  const head=$('#tiltHead'), body=$('#tiltBody'), note=$('#tiltNote');
+  if(!head||!body||!note)return;
+  const r=factorTilt(activePositions());
+  const pc=v=>nf(v,1)+'%';
+  const titoli=n=>n+(n===1?' asset':' assets');
+  const msg=(t,sub)=>'<div class="empty ft-empty"><div class="sm">'+esc(t)+'</div>'+
+    (sub?'<div class="sm ft-sub">'+sub+'</div>':'')+'</div>';
+  head.innerHTML=''; note.innerHTML='';
+  if(r.status==='no-positions'){ body.innerHTML=msg('Add positions to see the factor tilt.'); return; }
+  if(r.status==='no-target'){
+    body.innerHTML=msg('Set a target weight on your positions to compare factors with your plan.',
+      'Il peso previsto si imposta nella scheda del titolo (<b>Target weight (%)</b>) '+
+      'o nella colonna <b>Peso previsto %</b> del CSV.');
+    return;
+  }
+  if(r.status==='no-value'){ body.innerHTML=msg('Prices are missing: refresh prices to compute the tilt.'); return; }
+  const sc=Math.max(5,r.rows.reduce((m,x)=>Math.max(m,Math.abs(x.diff)),0));
+  const parola={over:'overweight',under:'underweight',ok:'in line'};
+  /* FACTOR_ORDER chiude con Nessuno: resta in fondo */
+  const righe=r.rows.map(x=>{
+    const col=FACTOR_COLORS[x.key]||'var(--muted)';
+    const w=Math.min(100,Math.abs(x.diff)/sc*100), d=x.state==='ok'?ptv(0):ptv(x.diff);
+    const info=x.key+': '+pc(x.cur)+' now, '+pc(x.tgt)+' target';
+    const bar=(lato,on)=>'<div class="ft-half '+lato+'"><i style="width:'+(on?+w.toFixed(2):0)+'%;background:'+col+'"></i></div>';
+    return '<div class="ft-row '+x.state+(x.key==='Nessuno'?' ft-none':'')+'" role="listitem" title="'+esc(info+' · '+titoli(x.n))+'" '+
+      'aria-label="'+esc(info+', '+d+' '+parola[x.state]+', '+titoli(x.n))+'">'+
+      '<div class="ft-n"><span class="ft-dot" style="background:'+col+'"></span><span class="nt">'+esc(x.key)+'</span></div>'+
+      '<div class="ft-bar" aria-hidden="true">'+bar('l',x.diff<0)+bar('r',x.diff>0)+'</div>'+
+      '<div class="ft-num"><span class="cv">'+pc(x.cur)+' → '+pc(x.tgt)+'</span><span class="d">'+d+'</span></div></div>';
+  }).join('');
+  const lista='<div class="ft-list" role="list">'+righe+'</div>';
+  if(r.status==='no-factor'){
+    body.innerHTML=msg('Assign a factor to your positions to see the tilt.')+lista;
+  } else {
+    const pill=(l,o)=>'<span class="ft-pill">'+l+' · <b>'+esc(o.key)+' '+ptv(o.diff)+'</b></span>';
+    head.innerHTML='<div class="ft-big"><span class="v">'+pc(r.total)+'</span>'+
+      '<span class="l">of capital to move to match the target</span></div><div class="ft-pills">'+
+      (r.over||r.under?(r.over?pill('Most overweight',r.over):'')+(r.under?pill('Most underweight',r.under):'')
+        :'<span class="ft-pill">In line with target</span>')+'</div>';
+    body.innerHTML=lista;
+  }
+  const nT=r.excl.noTarget.n, nD=r.excl.deposits.n;
+  const p=[
+    'Confronta il peso attuale (valore di mercato) di ogni fattore con quello previsto, cioè la somma dei '+
+    '<b>Pesi previsti</b> dei titoli con quel fattore. Misura le etichette che assegni tu: l\'app non ha dati '+
+    'fondamentali per stimare Value, Quality o Size. Positivo = sovrappeso rispetto al piano. '+
+    'Scala delle barre: ±'+nfx(sc,1)+' pt.'];
+  if(nT)p.push('<b>'+(nT===1?'1 titolo senza peso previsto escluso':nT+' titoli senza peso previsto esclusi')+'</b>: '+
+    pc(r.excl.noTarget.pct)+' del valore dei titoli.');
+  if(nD)p.push(nD===1?'1 conto deposito escluso.':nD+' conti deposito esclusi.');
+  if(r.targetSum<99.5||r.targetSum>100.5)p.push('I pesi previsti dei titoli considerati sommano al '+nfx(r.targetSum,1)+
+    '%: sono riportati a 100%, per questo i numeri possono differire da quelli di Ribilanciamento, che non li normalizza.');
+  if(r.unlabeled)p.push(pc(r.unlabeled.cur)+' del capitale non ha un fattore.');
+  p.push('Un ETF ha un solo fattore, anche se la sua composizione ne mescola più d\'uno.');
+  note.innerHTML=p.map(t=>'<p>'+t+'</p>').join('');
+}
+
 /* ==========================================================================
    12h. STORICO MENSILE E METRICHE QUANTITATIVE
    ========================================================================== */
@@ -14644,7 +14819,8 @@ function cardSafe(fn){
 function renderPage(k){
   markEmpty();
   if(k==='dashboard'){
-    renderTiles(); renderHero(); renderKpis(); renderToday(); populateFilters(); renderAlloc(); renderContrib(); renderTable();
+    renderTiles(); renderHero(); renderKpis(); renderToday(); populateFilters(); renderAlloc(); renderContrib();
+    cardSafe(renderFactorTilt); renderTable();
   }
   /* card indipendenti: un errore in una non deve lasciare vuote quelle dopo
      (un errore nella mappa di performance bloccava correlazione e distribuzioni) */
@@ -15232,6 +15408,7 @@ $('#wcAdd .wc-ic').innerHTML=ic('plus',19);
 $('#chipAlloc').innerHTML=ic('pie',17);
 $('#chipContrib').innerHTML=ic('trend',17);
 $('#chipPos').innerHTML=ic('wallet',17);
+$('#chipTilt').innerHTML=ic('target',17);
 $('#chipExpo').innerHTML=ic('grid',17);
 $('#chipCorr').innerHTML=ic('pie',17);
 $('#chipRisk').innerHTML=ic('heart',17);
