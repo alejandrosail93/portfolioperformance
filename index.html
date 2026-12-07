@@ -1983,6 +1983,17 @@ html[data-theme="terra"] .maptbl select{background:var(--surface)}
   .kpi{padding:13px 14px}
   .kpi .v{font-size:20px}
   .hide-sm{display:none!important}
+  /* Watchlist: restano Asset, Price, Target wt. e la matita, e stanno nella
+     card senza scorrere (a 375 px erano 420 px su 341, 503 con i prezzi).
+     Asset prende lo spazio che avanza (width 100% e max-width 0): ticker e
+     nome si accorciano con i puntini, i tag vanno a capo. Le altre colonne
+     restano alla larghezza minima: la valuta va sotto il prezzo, "Target wt."
+     su due righe. */
+  #tblWatch thead th,#tblWatch tbody td{padding-left:6px;padding-right:6px}
+  #tblWatch thead th:first-child,#tblWatch tbody td:first-child{padding-left:20px}
+  #tblWatch thead th:last-child,#tblWatch tbody td:last-child{padding-left:0;padding-right:10px}
+  #tblWatch thead th,#tblWatch .wl-price{white-space:normal}
+  #tblWatch tbody td:first-child{width:100%;max-width:0}
   /* 9 fattori non stanno in orizzontale: etichette in verticale, dal basso */
   #factorBar{gap:5px;height:230px}
   #factorBar .lv{writing-mode:vertical-rl;transform:rotate(180deg);width:auto;height:64px;text-align:end}
@@ -2753,7 +2764,9 @@ html[data-theme="glass-light"] .rb-row.lv2::before{background:color-mix(in srgb,
               <thead><tr>
                 <th>Asset</th><th class="hide-sm">Category</th><th class="hide-xs">Sector</th>
                 <th class="hide-xs">Country</th><th>Price</th><th class="hide-sm">Factor</th>
-                <th class="hide-sm">Risk</th><th>Target wt.</th><th class="hide-xs">Planned amt.</th><th></th>
+                <th class="hide-sm">Risk</th>
+                <th class="hide-sm" title="Sector and country rotation, from −2 to +2: context, not a buy or sell signal">Rotation</th>
+                <th>Target wt.</th><th class="hide-xs">Planned amt.</th><th></th>
               </tr></thead>
               <tbody id="watchBody"></tbody>
             </table>
@@ -7213,7 +7226,7 @@ function rotFxTxt(l){
 }
 /* La gamba della valuta conta (e si mostra) solo per i titoli non in EUR */
 const rotFxOn=r=>!!(r&&r.currency&&r.currency.st!=='na');
-/* Cella della tabella posizioni: un pallino per gamba (verde a favore,
+/* Cella delle tabelle posizioni e watchlist: un pallino per gamba (verde a favore,
    rosso contro, vuoto senza gamba) e il punteggio. Il terzo pallino, la
    valuta, c'è solo per i titoli non in EUR. Il dettaglio sta nel title,
    con la settimana del dato. */
@@ -12745,6 +12758,7 @@ function renderWatchlist(){
         :'<span class="cellsub">–</span>')+'</td>'+
       '<td class="hide-sm">'+(f!=='Nessuno'?'<span class="badge">'+esc(f)+'</span>':'<span class="cellsub">–</span>')+'</td>'+
       '<td class="hide-sm"><span class="riskdot" style="background:'+riskColor(rk)+'">'+rk+'</span></td>'+
+      rotCell(w)+
       '<td class="num">'+(w.targetWeight!=null&&w.targetWeight!==''?nf(num(w.targetWeight),1)+'%':'<span class="cellsub">–</span>')+'</td>'+
       '<td class="num hide-xs mask">'+(amount?money0(amount):'<span class="cellsub">–</span>')+'</td>'+
       '<td><button class="rowbtn" data-wedit="'+w.id+'" title="Edit">'+ic('edit',15)+'</button></td>'+
