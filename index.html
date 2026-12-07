@@ -1543,6 +1543,63 @@ tbody tr.sc-row.on td:first-child{box-shadow:inset 3px 0 0 var(--accent)}
 #pg-ideale .kv .v.wr{flex:0 1 auto;min-width:0;white-space:normal}
 #pg-ideale .kv .k.nw{flex:none}
 #pg-ideale .id-pick select{max-width:min(240px,46vw)}
+/* layout come l'artefatto "Wallet · Scenario B": testata, sei indicatori,
+   colonna laterale da 320 px e colonna principale, in fondo due colonne */
+#pg-ideale .id-hd{display:flex;flex-wrap:wrap;align-items:center;gap:12px 16px;padding:14px 20px}
+#pg-ideale .id-hd .ttl{display:flex;align-items:center;gap:12px;min-width:0;flex:1 1 260px}
+#pg-ideale .id-hd .tx{min-width:0}
+#pg-ideale .id-hd h2{font-size:16px;font-weight:750;letter-spacing:-.25px;overflow-wrap:anywhere}
+#pg-ideale .id-src{margin-top:2px;white-space:normal}
+#pg-ideale .id-hd .btnrow{margin-left:auto}
+#pg-ideale .id-meta{padding:0 20px 14px}
+#pg-ideale .id-stats{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:14px;margin-top:18px}
+#pg-ideale .id-stats .v.bad,#pg-ideale .id-stats .s.bad{color:var(--down)}
+#pg-ideale .id-grid{display:grid;grid-template-columns:320px minmax(0,1fr);gap:18px;margin-top:18px;align-items:start}
+#pg-ideale .id-side,#pg-ideale .id-main,#pg-ideale .id-col{display:flex;flex-direction:column;gap:18px;min-width:0}
+#pg-ideale .id-bottom{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;margin-top:18px;align-items:start}
+#pg-ideale .id-side .card-hd{padding:13px 18px}
+#pg-ideale .id-side .card-bd{padding:12px 18px 16px}
+/* righe barra + tacca: barra = peso attuale, tacca = ideale */
+#pg-ideale .id-br{padding:7px 0 8px;border-bottom:1px solid var(--line-soft)}
+#pg-ideale .id-br:last-of-type{border-bottom:0}
+#pg-ideale .id-br-hd{display:flex;align-items:center;gap:8px;font-size:13px;margin-bottom:6px;min-width:0}
+#pg-ideale .id-br-hd .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink-soft)}
+#pg-ideale .id-dot{width:9px;height:9px;border-radius:50%;flex:none;display:inline-block}
+#pg-ideale .id-br-ft{display:flex;justify-content:space-between;gap:8px;font-size:11.5px;color:var(--muted);margin-top:5px}
+#pg-ideale .id-donut{position:relative;width:170px;height:170px;margin:4px auto 10px}
+#pg-ideale .id-donut svg{width:100%;height:100%;display:block}
+#pg-ideale .id-donut .dseg{cursor:default}
+#pg-ideale .id-legend{margin-top:8px}
+#pg-ideale .id-th{padding:4px 0}
+#pg-ideale .id-th-hd{display:flex;justify-content:space-between;gap:8px;font-size:12.5px;margin-bottom:5px;min-width:0}
+#pg-ideale .id-th-hd .nm{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink-soft)}
+/* classi: barra a segmenti, etichetta dentro se ci sta (idealFitLabels);
+   testo scuro (il --bg del tema scuro) sui colori fissi di PAL, uguali in
+   ogni tema; var(--on-accent) sul segmento dell'accento */
+#pg-ideale .id-cbar{display:flex;height:36px;border-radius:10px;overflow:hidden;background:var(--surface-2)}
+#pg-ideale .id-cseg{display:flex;align-items:center;justify-content:center;min-width:0;overflow:hidden;
+  font-size:11.5px;font-weight:700;color:#0a0d12;white-space:nowrap}
+#pg-ideale .id-cseg.acc{color:var(--on-accent)}
+#pg-ideale .id-cseg .lb.off{visibility:hidden}
+#pg-ideale .id-clist{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 24px;margin-top:14px}
+#pg-ideale .id-cl{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line-soft);font-size:13px;min-width:0}
+#pg-ideale .id-cl .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#pg-ideale .id-cl .pc{font-weight:700}
+#pg-ideale .id-cl .am{color:var(--muted);min-width:66px;text-align:right}
+#pg-ideale .id-expo{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 6px;margin-top:14px;font-size:13px;color:var(--ink-soft)}
+#pg-ideale .id-expo .flbl{margin-right:4px}
+#pg-ideale .id-expo b{color:var(--ink)}
+/* righe "To buy → Watchlist" */
+#pg-ideale .id-buy{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(118px,auto);gap:4px 12px;align-items:center;
+  padding:7px 0;border-bottom:1px solid var(--line-soft)}
+#pg-ideale .id-buy:last-child{border-bottom:0}
+#pg-ideale .id-buy .k{display:flex;align-items:center;gap:7px;min-width:0}
+#pg-ideale .id-buy .k .cellsub{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#pg-ideale .id-buy .v{grid-column:3;grid-row:1;font-weight:650;white-space:nowrap;text-align:right}
+#pg-ideale .id-buy .st{grid-column:2;grid-row:1}
+#pg-ideale .id-buy .st:empty{display:none}
+@media(max-width:1300px){ #pg-ideale .id-stats{grid-template-columns:repeat(3,minmax(0,1fr))} }
+/* sotto i 980 e i 640 px: nei media query della sezione responsive, più in basso */
 .sc-miss{display:flex;flex-wrap:wrap;gap:6px}
 .sc-sens{display:grid;grid-template-columns:1.6fr 88px 88px 88px 68px;gap:9px;align-items:center;
   padding:7px 0;border-bottom:1px solid var(--line-soft);font-size:12.5px}
@@ -1817,6 +1874,12 @@ html[data-theme="terra"] .maptbl select{background:var(--surface)}
   .rc .rc-top .ac{grid-area:ac}
   .top3>.qd{aspect-ratio:auto;min-height:250px}
   #kpiRow{grid-template-columns:minmax(0,1fr)}
+  /* Ideal portfolio: lista delle classi su una colonna; nelle righe To buy
+     lo stato va sotto il titolo */
+  #pg-ideale .id-clist{grid-template-columns:minmax(0,1fr)}
+  #pg-ideale .id-buy{grid-template-columns:minmax(0,1fr) auto}
+  #pg-ideale .id-buy .v{grid-column:2}
+  #pg-ideale .id-buy .st{grid-column:1/-1;grid-row:2;padding-left:16px}
 }
 @media(max-width:980px){
   /* su telefono e tablet il menu è la tabbar con il foglio "More" */
@@ -1891,6 +1954,9 @@ html[data-theme="terra"] .maptbl select{background:var(--surface)}
   .big-val{font-size:28px}
   .goals{grid-template-columns:1fr}
   .goal-foot{gap:6px 14px;font-size:12px}
+  /* Ideal portfolio: indicatori su due colonne, una colonna sola */
+  #pg-ideale .id-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #pg-ideale .id-grid,#pg-ideale .id-bottom{grid-template-columns:minmax(0,1fr)}
 }
 @media(max-width:560px){
   /* Ribilanciamento: con "By tier" i tre pulsanti della modalità non stanno
@@ -3777,43 +3843,46 @@ function rulesLogClean(rows){
 }
 /* ==========================================================================
    Portafoglio ideale: dati e piano dei target (pagina "Ideal portfolio").
-   Lo scenario è un elenco di righe {ticker,name,tier,weight} con il peso in €;
-   il peso ideale % di una riga è il suo peso sulla somma delle righe con peso
+   Lo scenario è un elenco di righe {ticker,name,tier,weight} con il peso in €,
+   più i campi descrittivi dell'artefatto (tema, type, assetClass, platform,
+   sector, factor, risk, ter), facoltativi: servono ai grafici della pagina,
+   non al piano. Il peso ideale % di una riga è il suo peso sulla somma delle righe con peso
    maggiore di zero (quelle a zero valgono come assenti). Il piano porta ogni
    posizione attiva, conti deposito esclusi, al peso ideale moltiplicato per
    la quota investibile Q (100 meno il peso dei depositi), oppure a 0 se la
-   posizione non è nello scenario. Funzioni pure, tranne idealApply e
-   idealUndo, le sole che scrivono p.targetWeight.
+   posizione non è nello scenario. Le righe da comprare entrano in watchlist
+   con lo stesso Apply. Funzioni pure, tranne idealApply e idealUndo, le sole
+   che scrivono p.targetWeight e la watchlist.
    ========================================================================== */
 const IDEAL_SEED={name:'Scenario B',source:'Wallet · Scenario B, versione salvata',asOf:'2026-12-05',rows:[
-  {ticker:'NTSG',name:'WisdomTree Global Efficient Core (90/60)',tier:'Core',weight:17112},
-  {ticker:'SCWX.DE',name:'Scalable MSCI AC World Xtrackers',tier:'Core',weight:17111},
-  {ticker:'AVWSD.XD',name:'Avantis Global Small Cap Value UCITS ETF',tier:'Core',weight:13860},
-  {ticker:'DBMFE.PA',name:'iMGP DBi Managed Futures Fund R EUR UCITS ETF',tier:'Copertura',weight:11550},
-  {ticker:'SGLN',name:'iShares Physical Gold ETC (Borsa Italiana)',tier:'Copertura',weight:6582},
-  {ticker:'IS3R',name:'iShares Edge MSCI World Momentum Factor',tier:'Core',weight:5775},
-  {ticker:'PPFB.DE',name:'iShares Physical Gold ETC',tier:'Copertura',weight:4967},
-  {ticker:'EM13.MI',name:'Amundi Euro Government Bond 1-3Y UCITS ETF Acc',tier:'Cash',weight:3465},
-  {ticker:'REGN',name:'Regeneron Pharma',tier:'Satellite',weight:2822},
-  {ticker:'ISRG',name:'Intuitive Surgic',tier:'Core',weight:2725},
-  {ticker:'RACE.MI',name:'Ferrari',tier:'Core',weight:2628},
-  {ticker:'ASML.AS',name:'ASML Holding',tier:'Core',weight:2470},
-  {ticker:'TTE.PA',name:'Total',tier:'Satellite',weight:2416},
-  {ticker:'ADBE',name:'Adobe',tier:'Recupero',weight:2220},
-  {ticker:'NVDA',name:'Nvidia',tier:'Core',weight:1923},
-  {ticker:'GOOGL',name:'Alphabet-A',tier:'Core',weight:1845},
-  {ticker:'SPCX',name:'Spacex',tier:'Speculativo',weight:1828},
-  {ticker:'MSFT',name:'Microsoft',tier:'Core',weight:1662},
-  {ticker:'SU.PA',name:'Schneider Electric',tier:'Core',weight:1619},
-  {ticker:'PRY.MI',name:'Prysmian',tier:'Core',weight:1603},
-  {ticker:'CYBR.MI',name:'RIZE CYBERSECURITY & PRIVACY',tier:'Thematic',weight:1482},
-  {ticker:'NUCL.MI',name:'VanEck Uranium and Nuclear Technologies',tier:'Thematic',weight:1478},
-  {ticker:'ARKG.MI',name:'ARK Genomic Revolution',tier:'Thematic',weight:1477},
-  {ticker:'DFND.MI',name:'iShares Glob Aerospace & Defence',tier:'Thematic',weight:1340},
-  {ticker:'META',name:'Meta Platforms Rg-A',tier:'Core',weight:1156},
-  {ticker:'TSLA',name:'Tesla',tier:'Speculativo',weight:1138},
-  {ticker:'WBTC.PA',name:'WisdomTree Bitcoin',tier:'Speculativo',weight:782},
-  {ticker:'BSP',name:'Bending Spoons',tier:'Satellite',weight:460}
+  {ticker:'NTSG',name:'WisdomTree Global Efficient Core (90/60)',tier:'Core',weight:17112,tema:'Efficient Core 90/60',type:'ETF',assetClass:'Efficient Core 90/60',platform:'Fineco',sector:'Multi-asset',factor:'Market Beta',risk:4,ter:0.25},
+  {ticker:'SCWX.DE',name:'Scalable MSCI AC World Xtrackers',tier:'Core',weight:17111,tema:'Global',type:'ETF',assetClass:'Azioni globali e fattori',platform:'Scalable Capital',sector:'Multi-sector',factor:'Market Beta',risk:4,ter:0.15},
+  {ticker:'AVWSD.XD',name:'Avantis Global Small Cap Value UCITS ETF',tier:'Core',weight:13860,tema:'Global small cap value',type:'ETF',assetClass:'Azioni globali e fattori',platform:'Scalable Capital',sector:'Multi-sector',factor:'Value',risk:5,ter:0.39},
+  {ticker:'DBMFE.PA',name:'iMGP DBi Managed Futures Fund R EUR UCITS ETF',tier:'Copertura',weight:11550,tema:'Managed Futures',type:'ETF',assetClass:'Managed futures',platform:'Fineco',sector:'Managed Futures',factor:'Diversifiers',risk:5,ter:0.75},
+  {ticker:'SGLN',name:'iShares Physical Gold ETC (Borsa Italiana)',tier:'Copertura',weight:6582,tema:'Gold',type:'ETF',assetClass:'Oro',platform:'Fineco',sector:'Commodity',factor:'Real Assets / Inflation Hedge',risk:5,ter:0.12},
+  {ticker:'IS3R',name:'iShares Edge MSCI World Momentum Factor',tier:'Core',weight:5775,tema:'Global momentum',type:'ETF',assetClass:'Azioni globali e fattori',platform:'Scalable Capital',sector:'Multi-sector',factor:'Momentum',risk:5,ter:0.25},
+  {ticker:'PPFB.DE',name:'iShares Physical Gold ETC',tier:'Copertura',weight:4967,tema:'Gold',type:'ETF',assetClass:'Oro',platform:'Directa',sector:'Commodity',factor:'Real Assets / Inflation Hedge',risk:5,ter:0.12},
+  {ticker:'EM13.MI',name:'Amundi Euro Government Bond 1-3Y UCITS ETF Acc',tier:'Cash',weight:3465,tema:'Cash & Bonds',type:'ETF',assetClass:'Bond e liquidità',platform:'Fineco',sector:'Emergency fund',factor:'Diversifiers',risk:3,ter:0.15},
+  {ticker:'REGN',name:'Regeneron Pharma',tier:'Satellite',weight:2822,tema:'Biotech & Longevity',type:'Stock',assetClass:'Azioni singole',platform:'Fineco',sector:'Healthcare',factor:'Quality-Growth',risk:5,ter:null},
+  {ticker:'ISRG',name:'Intuitive Surgic',tier:'Core',weight:2725,tema:'Biotech & Longevity',type:'Stock',assetClass:'Azioni singole',platform:'Fineco',sector:'Healthcare',factor:'Quality-Growth',risk:6,ter:null},
+  {ticker:'RACE.MI',name:'Ferrari',tier:'Core',weight:2628,tema:'Fuori Pilastro',type:'Stock',assetClass:'Azioni singole',platform:'Fineco',sector:'Consumer Discretionary',factor:'Quality',risk:5,ter:null},
+  {ticker:'ASML.AS',name:'ASML Holding',tier:'Core',weight:2470,tema:'AI & Technology',type:'Stock',assetClass:'Azioni singole',platform:'Fineco',sector:'Technology',factor:'Quality',risk:5,ter:null},
+  {ticker:'TTE.PA',name:'Total',tier:'Satellite',weight:2416,tema:'Energy transition',type:'Stock',assetClass:'Azioni singole',platform:'Fineco',sector:'Energy',factor:'Value',risk:4,ter:null},
+  {ticker:'ADBE',name:'Adobe',tier:'Recupero',weight:2220,tema:'AI & Technology',type:'Stock',assetClass:'Azioni singole',platform:'Fineco',sector:'Technology',factor:'Growth',risk:4,ter:null},
+  {ticker:'NVDA',name:'Nvidia',tier:'Core',weight:1923,tema:'AI & Technology',type:'Stock',assetClass:'Azioni singole',platform:'Fineco',sector:'Technology',factor:'Growth',risk:6,ter:null},
+  {ticker:'GOOGL',name:'Alphabet-A',tier:'Core',weight:1845,tema:'AI & Technology',type:'Stock',assetClass:'Azioni singole',platform:'Fineco',sector:'Communication Services',factor:'Quality-Growth',risk:4,ter:null},
+  {ticker:'SPCX',name:'Spacex',tier:'Speculativo',weight:1828,tema:'Space',type:'Stock',assetClass:'Azioni singole',platform:'Scalable Capital',sector:'Communication Services',factor:'Growth',risk:8,ter:null},
+  {ticker:'MSFT',name:'Microsoft',tier:'Core',weight:1662,tema:'AI & Technology',type:'Stock',assetClass:'Azioni singole',platform:'Fineco',sector:'Technology',factor:'Quality-Growth',risk:3,ter:null},
+  {ticker:'SU.PA',name:'Schneider Electric',tier:'Core',weight:1619,tema:'Energy transition',type:'Stock',assetClass:'Azioni singole',platform:'Fineco',sector:'Industrials',factor:'Quality-Growth',risk:4,ter:null},
+  {ticker:'PRY.MI',name:'Prysmian',tier:'Core',weight:1603,tema:'Energy transition',type:'Stock',assetClass:'Azioni singole',platform:'Fineco',sector:'Industrials',factor:'Growth',risk:5,ter:null},
+  {ticker:'CYBR.MI',name:'RIZE CYBERSECURITY & PRIVACY',tier:'Thematic',weight:1482,tema:'Cybersecurity',type:'ETF',assetClass:'ETF tematici',platform:'Directa',sector:'Technology',factor:'Quality',risk:6,ter:0.45},
+  {ticker:'NUCL.MI',name:'VanEck Uranium and Nuclear Technologies',tier:'Thematic',weight:1478,tema:'Energy transition',type:'ETF',assetClass:'ETF tematici',platform:'Scalable Capital',sector:'Energy',factor:'Growth',risk:7,ter:0.55},
+  {ticker:'ARKG.MI',name:'ARK Genomic Revolution',tier:'Thematic',weight:1477,tema:'Biotech, genomics, med-tech',type:'ETF',assetClass:'ETF tematici',platform:'Directa',sector:'Healthcare',factor:'Growth',risk:8,ter:0.75},
+  {ticker:'DFND.MI',name:'iShares Glob Aerospace & Defence',tier:'Thematic',weight:1340,tema:'Space',type:'ETF',assetClass:'ETF tematici',platform:'Scalable Capital',sector:'Industrials',factor:'Growth',risk:7,ter:0.35},
+  {ticker:'META',name:'Meta Platforms Rg-A',tier:'Core',weight:1156,tema:'AI & Technology',type:'Stock',assetClass:'Azioni singole',platform:'Fineco',sector:'Communication Services',factor:'Growth',risk:5,ter:null},
+  {ticker:'TSLA',name:'Tesla',tier:'Speculativo',weight:1138,tema:'Energy transition',type:'Stock',assetClass:'Azioni singole',platform:'Fineco',sector:'Consumer Discretionary',factor:'Speculative',risk:8,ter:null},
+  {ticker:'WBTC.PA',name:'WisdomTree Bitcoin',tier:'Speculativo',weight:782,tema:'Bitcoin',type:'ETF',assetClass:'Crypto e altro',platform:'Scalable Capital',sector:'Crypto-asset',factor:'Speculative',risk:9,ter:0.15},
+  {ticker:'BSP',name:'Bending Spoons',tier:'Satellite',weight:460,tema:'Fuori Pilastro',type:'Stock',assetClass:'Azioni singole',platform:'Scalable Capital',sector:'Technology',factor:'Growth',risk:7,ter:null}
 ]};
 /* copia profonda: lo stato non condivide mai oggetti col seed */
 function idealDefault(){
@@ -3824,6 +3893,38 @@ const idealTk=s=>String(s==null?'':s).trim().toUpperCase();
 /* target della posizione: null se non impostato (null, undefined o '') */
 const idealTw=p=>p.targetWeight==null||p.targetWeight===''?null:num(p.targetWeight);
 const idealR2=x=>Math.round(x*100)/100;
+/* campi descrittivi di una riga: i primi sei sono testo, risk e ter numeri */
+const IDEAL_META=['tema','type','assetClass','platform','sector','factor','risk','ter'];
+/* TER in % (0,25 = 0,25%); vuoto → null. Il punto con sole cifre è decimale:
+   num('0.250') applicherebbe la regola delle migliaia e darebbe 250. */
+function idealTer(v){
+  if(v==null)return null;
+  const s=typeof v==='number'?'':String(v).trim();
+  if(typeof v!=='number'&&!/\d/.test(s))return null;
+  const x=typeof v==='number'?v:/^\d*\.\d+$/.test(s)?parseFloat(s):num(s);
+  return isFinite(x)&&x>=0?x:null;
+}
+/* rischio intero da 1 a 9; vuoto, fuori scala o con decimali → null */
+function idealRisk(v){
+  if(v==null||(typeof v!=='number'&&!/\d/.test(String(v))))return null;
+  const x=num(v);
+  return x>=1&&x<=9&&x===Math.round(x)?x:null;
+}
+/* Una riga pulita, con tutti i campi nell'ordine del seed; null senza ticker.
+   I campi descrittivi mancanti restano vuoti: non si inventano. */
+function idealRow(r){
+  if(!r||typeof r!=='object')return null;
+  const ticker=String(r.ticker==null?'':r.ticker).trim(); if(!ticker)return null;
+  let w=num(r.weight); if(!isFinite(w)||w<0)w=0;
+  const s=v=>typeof v==='string'?v.trim():'';
+  return {ticker:ticker,name:String(r.name==null?'':r.name).trim(),tier:String(r.tier==null?'':r.tier).trim(),weight:w,
+    tema:s(r.tema),type:s(r.type),assetClass:s(r.assetClass),platform:s(r.platform),sector:s(r.sector),factor:s(r.factor),
+    risk:idealRisk(r.risk),ter:idealTer(r.ter)};
+}
+/* nessun campo descrittivo con un valore */
+const idealNoMeta=r=>IDEAL_META.every(k=>r[k]==null||r[k]==='');
+/* righe con peso senza campi descrittivi: la pagina chiede di reimportare il CSV */
+const idealMetaMissing=rows=>(rows||[]).filter(r=>r&&num(r.weight)>0&&idealNoMeta(r)).length;
 /* Riporta qualsiasi valore salvato a uno scenario valido. Si chiama in
    lettura (idealState), quindi nessuna migrazione; idempotente. */
 function idealClean(o){
@@ -3833,12 +3934,7 @@ function idealClean(o){
   const out={name:d.name,source:d.source,asOf:d.asOf,rows:d.rows,map:{},lastApply:null};
   if(Array.isArray(o.rows)){
     out.name=str(o.name,d.name); out.source=str(o.source,d.source); out.asOf=str(o.asOf,d.asOf);
-    out.rows=o.rows.map(r=>{
-      if(!r||typeof r!=='object')return null;
-      const ticker=String(r.ticker==null?'':r.ticker).trim(); if(!ticker)return null;
-      let w=num(r.weight); if(!isFinite(w)||w<0)w=0;
-      return {ticker:ticker,name:String(r.name==null?'':r.name).trim(),tier:String(r.tier==null?'':r.tier).trim(),weight:w};
-    }).filter(Boolean);
+    out.rows=o.rows.map(idealRow).filter(Boolean);
   }
   if(o.map&&typeof o.map==='object'&&!Array.isArray(o.map)){
     Object.keys(o.map).forEach(k=>{
@@ -3847,10 +3943,14 @@ function idealClean(o){
     });
   }
   const la=o.lastApply;
-  if(la&&typeof la==='object'&&isFinite(la.at)&&Array.isArray(la.prev)&&
-     la.prev.every(e=>e&&typeof e==='object'&&e.id!=null&&String(e.id)!=='')){
-    out.lastApply={at:+la.at,prev:la.prev.map(e=>({id:e.id,
-      targetWeight:e.targetWeight===undefined?null:e.targetWeight}))};
+  const idOk=x=>(typeof x==='string'||typeof x==='number')&&String(x)!=='';
+  const prevOk=a=>Array.isArray(a)&&a.every(e=>e&&typeof e==='object'&&e.id!=null&&String(e.id)!=='');
+  const prevOf=a=>a.map(e=>({id:e.id,targetWeight:e.targetWeight===undefined?null:e.targetWeight}));
+  if(la&&typeof la==='object'&&isFinite(la.at)&&prevOk(la.prev)){
+    /* wl: titoli aggiunti alla watchlist (id) e target di prima di quelli aggiornati */
+    const wl=la.wl, wlOk=wl&&typeof wl==='object'&&Array.isArray(wl.added)&&wl.added.every(idOk)&&prevOk(wl.prev);
+    out.lastApply={at:+la.at,prev:prevOf(la.prev),
+      wl:wlOk?{added:wl.added.slice(),prev:prevOf(wl.prev)}:{added:[],prev:[]}};
   }
   return out;
 }
@@ -3935,21 +4035,90 @@ function idealPlan(ideal,positions,totalValue){
     m.deposits.reduce((a,p)=>{ const t=idealTw(p); return a+(t==null?0:t); },0));
   return {rows:rows,buy:buy,unmatchedRows:m.unmatchedRows,outside:m.outside,deposits:m.deposits,Q:Q,sumNext:sumNext};
 }
-/* Lo scenario salvato, sempre ripulito: l'unico modo di leggerlo */
-function idealState(){ S.ideal=idealClean(S.ideal); return S.ideal; }
-/* Scrive i target nuovi delle posizioni che cambiano, dopo averne salvato il
-   valore di prima (null e '' compresi) per l'annulla. Zero cambi: nulla. */
-function idealApply(plan){
-  const ch=(plan&&plan.rows||[]).filter(r=>r&&r.p&&r.change);
-  if(!ch.length)return 0;
-  const id=idealState();
-  const prev=ch.map(r=>({id:r.p.id,targetWeight:r.p.targetWeight===undefined?null:r.p.targetWeight}));
-  ch.forEach(r=>{ r.p.targetWeight=r.next; });
-  id.lastApply={at:Date.now(),prev:prev};
-  save();
-  return ch.length;
+/* Righe salvate prima dei campi descrittivi: se sono quelle del seed (stessi
+   ticker e pesi, nessuna riga in più o in meno) e nessuna ha campi
+   descrittivi, li prende dal seed. Nome e tier restano. true se ha completato. */
+function idealFillFromSeed(id){
+  const seed=IDEAL_SEED.rows, rows=id&&id.rows;
+  if(!Array.isArray(rows)||!rows.length||rows.length!==seed.length||!rows.every(idealNoMeta))return false;
+  const by={}, used={};
+  seed.forEach(r=>{ by[idealTk(r.ticker)]=r; });
+  const same=rows.every(r=>{
+    const k=idealTk(r.ticker), s=by[k];
+    if(!s||used[k]||s.weight!==r.weight)return false;
+    used[k]=1; return true;
+  });
+  if(!same)return false;
+  rows.forEach(r=>{ const s=by[idealTk(r.ticker)]; IDEAL_META.forEach(k=>{ r[k]=s[k]; }); });
+  return true;
 }
-/* Rimette i target salvati dall'ultimo Apply; le posizioni sparite si saltano */
+/* Lo scenario salvato, sempre ripulito: l'unico modo di leggerlo. Il
+   completamento dal seed si salva, quindi avviene una volta sola. */
+function idealState(){
+  S.ideal=idealClean(S.ideal);
+  if(idealFillFromSeed(S.ideal))save();
+  return S.ideal;
+}
+/* Titolo della watchlist per una riga dello scenario: stesso ticker, oppure,
+   se i primi 12 caratteri del ticker della riga sono un ISIN, stesso ISIN */
+function idealWatchFind(row,wl){
+  const list=(wl||[]).filter(w=>w&&typeof w==='object'), k=idealTk(row&&row.ticker);
+  if(!k)return null;
+  const t=list.filter(w=>idealTk(w.ticker)===k)[0]; if(t)return t;
+  const c=k.slice(0,12); if(!isinValid(c))return null;
+  return list.filter(w=>normIsin(w.isin)===c)[0]||null;
+}
+/* Titolo nuovo della watchlist dai dati della riga: rischio nella scala della
+   scheda (3–9), valuta EUR finché il primo prezzo non dice altro; src:'ideal'
+   lo segna come aggiunto da questa pagina */
+function idealWatchItem(row,pct){
+  const t=String(row.type==null?'':row.type).trim(), rk=idealRisk(row.risk);
+  return {id:uid(),ticker:idealTk(row.ticker),name:String(row.name==null?'':row.name).trim(),
+    cls:/^etf$/i.test(t)?'ETF':/^stock$/i.test(t)?'Stocks':normCls(''),
+    currency:'EUR',sector:normSector(row.sector),tier:normPTier(row.tier),platform:normPlatform(row.platform),
+    factor:normFactor(row.factor),risk:rk==null?null:Math.max(3,Math.min(9,rk)),ter:idealTer(row.ter),
+    targetWeight:pct,qty:0,avg:0,src:'ideal'};
+}
+/* Cosa fa Apply alla watchlist per le righe "To buy" del piano: add (titolo
+   nuovo), update (target diverso), ok (già a posto). left: titoli aggiunti da
+   questa pagina che non sono più né da comprare né abbinati a una posizione;
+   restano in watchlist, si elencano soltanto. Nessuna scrittura. */
+function idealWatchPlan(plan,wl){
+  const out={add:[],update:[],ok:[],left:[]}, list=(wl||[]).filter(w=>w&&typeof w==='object');
+  const buy=plan&&plan.buy||[];
+  buy.forEach(b=>{
+    const w=idealWatchFind(b.row,list);
+    if(!w){ out.add.push({row:b.row,pct:b.pct}); return; }
+    const old=idealTw(w);
+    if(old!==b.pct)out.update.push({w:w,row:b.row,old:old,next:b.pct}); else out.ok.push({w:w,row:b.row});
+  });
+  const live=buy.map(b=>b.row).concat((plan&&plan.rows||[]).filter(r=>r&&r.row).map(r=>r.row));
+  out.left=list.filter(w=>w.src==='ideal'&&!live.some(r=>idealWatchFind(r,[w])));
+  return out;
+}
+/* Scrive i target nuovi delle posizioni che cambiano e, con wplan, aggiunge
+   alla watchlist i titoli da comprare che non c'erano e aggiorna il target di
+   quelli che c'erano (nient'altro di loro). Prima salva i valori di prima
+   (null e '' compresi) e gli id aggiunti, per l'annulla. Zero cambi: nulla. */
+function idealApply(plan,wplan){
+  const ch=(plan&&plan.rows||[]).filter(r=>r&&r.p&&r.change);
+  const add=wplan&&wplan.add||[], upd=(wplan&&wplan.update||[]).filter(u=>u&&u.w);
+  if(!ch.length&&!add.length&&!upd.length)return {pos:0,add:0,upd:0};
+  const id=idealState();
+  const was=o=>o.targetWeight===undefined?null:o.targetWeight;
+  const prev=ch.map(r=>({id:r.p.id,targetWeight:was(r.p)}));
+  ch.forEach(r=>{ r.p.targetWeight=r.next; });
+  if(!Array.isArray(S.watchlist))S.watchlist=[];
+  const added=add.map(a=>{ const w=idealWatchItem(a.row,a.pct); S.watchlist.push(w); return w.id; });
+  const wprev=upd.map(u=>({id:u.w.id,targetWeight:was(u.w)}));
+  upd.forEach(u=>{ u.w.targetWeight=u.next; });
+  id.lastApply={at:Date.now(),prev:prev,wl:{added:added,prev:wprev}};
+  save();
+  return {pos:ch.length,add:added.length,upd:upd.length};
+}
+/* Rimette i target salvati dall'ultimo Apply, toglie dalla watchlist i titoli
+   che aveva aggiunto e rimette i target watchlist che aveva cambiato; quel che
+   nel frattempo è sparito si salta. Ritorna quanti oggetti ha toccato. */
 function idealUndo(){
   const id=idealState(), la=id.lastApply; if(!la)return 0;
   let n=0;
@@ -3957,11 +4126,98 @@ function idealUndo(){
     const p=(S.positions||[]).filter(x=>x&&String(x.id)===String(e.id))[0];
     if(p){ p.targetWeight=e.targetWeight; n++; }
   });
+  const wl=la.wl;
+  if(wl&&Array.isArray(S.watchlist)){
+    const rm=wl.added.map(String), before=S.watchlist.length;
+    S.watchlist=S.watchlist.filter(w=>!(w&&rm.indexOf(String(w.id))>-1));
+    n+=before-S.watchlist.length;
+    wl.prev.forEach(e=>{
+      const w=S.watchlist.filter(x=>x&&String(x.id)===String(e.id))[0];
+      if(w){ w.targetWeight=e.targetWeight; n++; }
+    });
+  }
   id.lastApply=null;
   save();
   return n;
 }
 /* fine portafoglio ideale: dati e piano */
+/* ==========================================================================
+   Portafoglio ideale: dati dei grafici. Quote in punti % del portafoglio
+   investito (valore delle posizioni attive, conti deposito esclusi). Lato
+   ideale: il peso della riga nello scenario, senza Q. Lato reale: il valore
+   della posizione, raggruppato coi campi della posizione (non con quelli
+   della riga abbinata). Funzioni pure.
+   ========================================================================== */
+/* classi dell'artefatto "Wallet · Scenario B", nel suo ordine */
+const IDEAL_CLASSES=['Azioni singole','ETF tematici','Azioni globali e fattori','Efficient Core 90/60','Oro',
+  'Managed futures','Bond e liquidità','Crypto e altro'];
+/* come inferClass dell'artefatto: la classe scritta se è nota, se no dal tipo */
+function idealClassOf(row){
+  const a=String(row&&row.assetClass!=null?row.assetClass:'').trim();
+  if(IDEAL_CLASSES.indexOf(a)>-1)return a;
+  return /^stock$/i.test(String(row&&row.type!=null?row.type:'').trim())?'Azioni singole':'Azioni globali e fattori';
+}
+const idealInvested=positions=>(positions||[]).filter(p=>p&&!isDeposit(p)).reduce((a,p)=>a+num(p._value),0);
+const IDEAL_NOTIER='Unassigned', IDEAL_NOPF='No platform';
+function idealDims(ideal,positions){
+  const id=idealClean(ideal), pos=(positions||[]).filter(p=>p&&!isDeposit(p)), inv=idealInvested(pos);
+  const live=id.rows.filter(r=>num(r.weight)>0), sum=live.reduce((a,r)=>a+num(r.weight),0);
+  const share=r=>sum>0?num(r.weight)/sum*100:0, nowOf=p=>inv>0?num(p._value)/inv*100:0;
+  /* una dimensione: chiave della riga, chiave della posizione → {k: {k,ideal,now,eur}} */
+  const group=(rowKey,posKey)=>{
+    const g={}, at=k=>g[k]||(g[k]={k:k,ideal:0,now:0,eur:0});
+    live.forEach(r=>{ at(rowKey(r)).ideal+=share(r); });
+    pos.forEach(p=>{ at(posKey(p)).now+=nowOf(p); });
+    Object.keys(g).forEach(k=>{ g[k].eur=(g[k].ideal-g[k].now)/100*inv; });
+    return g;
+  };
+  const ordered=(g,order)=>order.filter(k=>g[k]).map(k=>g[k])
+    .concat(Object.keys(g).filter(k=>order.indexOf(k)<0).map(k=>g[k]));
+  const tierG=group(r=>normPTier(r.tier)||IDEAL_NOTIER,p=>normPTier(p.tier)||IDEAL_NOTIER);
+  const fk=s=>s==='Nessuno'?'None':s;
+  const facG=group(r=>fk(String(r.factor||'').trim())||'—',p=>fk(normFactor(p.factor)));
+  const factor=Object.keys(facG).map(k=>facG[k]).sort((a,b)=>
+    (b.ideal>0)-(a.ideal>0)||(a.ideal>0?b.ideal-a.ideal:b.now-a.now));
+  const pfG=group(r=>normPlatform(r.platform)||IDEAL_NOPF,p=>normPlatform(p.platform)||IDEAL_NOPF);
+  const th={};
+  live.forEach(r=>{ const k=String(r.tema||'').trim(); if(k)th[k]=(th[k]||0)+share(r); });
+  const theme=Object.keys(th).map(k=>({k:k,ideal:th[k]})).sort((a,b)=>b.ideal-a.ideal).slice(0,7);
+  const cv={};
+  live.forEach(r=>{ const k=idealClassOf(r); cv[k]=(cv[k]||0)+share(r); });
+  const cls=IDEAL_CLASSES.map(k=>({k:k,ideal:cv[k]||0,eur:(cv[k]||0)/100*inv}));
+  const c=k=>cv[k]||0, ec=c('Efficient Core 90/60');
+  const expo={azioni:c('Azioni singole')+c('ETF tematici')+c('Azioni globali e fattori')+.9*ec,
+    bond:c('Bond e liquidità')+.6*ec, oroMf:c('Oro')+c('Managed futures'), crypto:c('Crypto e altro')};
+  expo.lorda=expo.azioni+expo.bond+expo.oroMf+expo.crypto;
+  return {inv:inv, tier:ordered(tierG,TPLAN_ORDER.concat([IDEAL_NOTIER])), factor:factor,
+    platform:ordered(pfG,PLATFORMS.map(x=>x.k).concat([IDEAL_NOPF])), theme:theme, cls:cls, expo:expo};
+}
+/* Ciambella come quella di renderAlloc (R 72, spessore 26, viewBox 200):
+   segs = [{v, c, t}], un cerchio per segmento con v > 0 (data-i = posizione
+   in segs; t, facoltativo, è il title). Somma 0 → solo il cerchio di fondo.
+   Colori dalle costanti dell'app: un valore che non è un hex o una var(--…)
+   diventa var(--muted). */
+function idealDonutSVG(segs){
+  const R=72,CX=100,CY=100,SW=26,circ=2*Math.PI*R;
+  const list=(segs||[]).map((s,i)=>({v:s?num(s.v):0,c:s&&s.c,t:s&&s.t,i:i})).filter(s=>s.v>0);
+  const tot=list.reduce((a,s)=>a+s.v,0);
+  const col=c=>/^(#[0-9a-f]{3,8}|var\(--[\w-]+\))$/i.test(String(c||''))?c:'var(--muted)';
+  let body='';
+  if(!(tot>0))body='<circle cx="'+CX+'" cy="'+CY+'" r="'+R+'" fill="none" stroke="var(--surface-2)" stroke-width="'+SW+'"/>';
+  else{
+    let off=0;
+    list.forEach(s=>{
+      const len=s.v/tot*circ;
+      body+='<circle class="dseg" data-i="'+s.i+'" cx="'+CX+'" cy="'+CY+'" r="'+R+'" fill="none" stroke="'+col(s.c)+'" '+
+        'stroke-width="'+SW+'" stroke-dasharray="'+len.toFixed(2)+' '+(circ-len).toFixed(2)+'" '+
+        'stroke-dashoffset="'+(-off).toFixed(2)+'" transform="rotate(-90 '+CX+' '+CY+')"'+
+        (s.t!=null&&s.t!==''?'><title>'+esc(String(s.t))+'</title></circle>':'/>');
+      off+=len;
+    });
+  }
+  return '<svg viewBox="0 0 200 200" width="200" height="200" aria-hidden="true">'+body+'</svg>';
+}
+/* fine portafoglio ideale: grafici */
 /* Peso delle distribuzioni per rischio e fattore in Analisi: numero di titoli,
    capitale investito (costo di carico) o valore di mercato. */
 const DIST_MODES=['count','cost','value'];
@@ -3997,7 +4253,9 @@ const UI={
   dayPlatform:'all',
   txFilters:{pos:'',type:'',search:''}, closedSearch:'',
   /* ordinamento delle card Posizioni chiuse e Storico transazioni (non salvato) */
-  closedSort:{k:'to',dir:-1}, txSort:{k:'date',dir:-1}
+  closedSort:{k:'to',dir:-1}, txSort:{k:'date',dir:-1},
+  /* filtri della tabella "Targets preview" in Ideal portfolio (non salvati) */
+  idealF:{q:'',tier:'',act:''}
 };
 
 function load(){
@@ -12470,7 +12728,9 @@ function renderWatchlist(){
     const pf=platformLabel(w.platform), tr=normPTier(w.tier);
     const tags=(pf?'<span class="badge sm" title="Platform">'+esc(pf)+'</span>':'')+
       (tr?'<span class="badge sm" title="Tier: '+esc(tr)+'"><span class="bdot" style="background:'+
-        PTIER_COLORS[tr]+'"></span>'+esc(tr)+'</span>':'');
+        PTIER_COLORS[tr]+'"></span>'+esc(tr)+'</span>':'')+
+      /* aggiunto da Ideal portfolio con "Apply targets" */
+      (w.src==='ideal'?'<span class="badge sm" title="Added from the ideal portfolio">Ideal</span>':'');
     return '<tr data-id="'+w.id+'" class="clk">'+
       '<td><div class="tk">'+avatarHTML(w)+
         '<div class="tk-tx"><div class="t1"'+(normAlias(w.alias)&&w.ticker&&normAlias(w.alias)!==w.ticker?' title="'+esc(w.ticker)+'"':'')+'>'+
@@ -15274,83 +15534,228 @@ function idealTierBadge(row){
   return '<span class="badge sm"><span class="bdot" style="background:'+(PTIER_COLORS[t]||'var(--muted)')+'"></span>'+esc(t)+'</span>';
 }
 const idealPctTxt=v=>v==null?'<span class="cellsub">–</span>':nf(v,2)+'%';
-function idealHTML(id,plan,tv,nAct){
-  const cnt=idealCounts(plan), la=id.lastApply;
-  const live=id.rows.filter(r=>num(r.weight)>0).length, zero=id.rows.length-live;
-  const posLbl=p=>esc(tkLabel(p))+(p.name&&p.name!==tkLabel(p)?' <span class="cellsub">'+esc(p.name)+'</span>':'');
-  /* "Da comprare": sempre, anche senza posizioni */
-  const buyCard='<div class="card"><div class="card-hd"><h2><span class="chip g">'+ic('plus',17)+'</span> To buy</h2></div>'+
+/* --- layout come l'artefatto "Wallet · Scenario B": testata, sei indicatori,
+   colonna laterale (tier, fattori, piattaforme, temi), colonna principale
+   (classi, tabella), in fondo watchlist, abbinamenti e depositi. --- */
+const idealPrivOn=()=>!!(S.settings&&S.settings.privacy);
+/* importo € nei title: solo con la privacy spenta (i title non si sfocano) */
+const idealEurT=v=>idealPrivOn()?'':' · '+money0(v);
+/* filtri della tabella "Targets preview" (UI.idealF, non salvati) */
+function idealF(){
+  const f=UI.idealF||(UI.idealF={});
+  ['q','tier','act'].forEach(k=>{ if(typeof f[k]!=='string')f[k]=''; });
+  return f;
+}
+const IDEAL_OUT='_out';
+/* tier della riga dello scenario abbinata; le posizioni fuori scenario a parte */
+const idealRowTier=r=>r.row?(normPTier(r.row.tier)||IDEAL_NOTIER):IDEAL_OUT;
+const IDEAL_ACTS=[['','All'],['change','Changes'],['sellall','Sell all'],['sell','Sell'],['buy','Buy'],['keep','Keep']];
+/* righe di idealTableRows filtrate: azione (o "Changes"), tier, testo nel
+   ticker o nel nome della posizione o della riga */
+function idealFilterRows(rows,f){
+  f=f||{};
+  const q=String(f.q||'').trim().toLowerCase();
+  return (rows||[]).filter(r=>{
+    if(f.act==='change'){ if(!r.change)return false; }
+    else if(f.act&&r.badge.k!==f.act)return false;
+    if(f.tier&&idealRowTier(r)!==f.tier)return false;
+    if(q){
+      const p=r.p, hay=[p.ticker,tkLabel(p),p.name,r.row&&r.row.ticker,r.row&&r.row.name]
+        .map(x=>String(x==null?'':x).toLowerCase()).join('\u0001');
+      if(hay.indexOf(q)<0)return false;
+    }
+    return true;
+  });
+}
+function idealRowsHTML(rows,id){
+  const manual=r=>r.row&&id.map[idealTk(r.row.ticker)]===String(r.p.id);
+  if(!rows.length)return '<tr><td colspan="7" class="cellsub" style="padding:14px 20px">No positions match the filters.</td></tr>';
+  return rows.map(r=>{
+    const p=r.p, notes=[];
+    if(r.split>1)notes.push('split across '+r.split+' positions');
+    if(manual(r))notes.push('matched by hand');
+    return '<tr class="'+(r.change?'id-chg':'')+'" data-idpos="'+esc(String(p.id))+'">'+
+      '<td><div class="tk">'+avatarHTML(p)+'<div class="tk-tx"><div class="t1">'+esc(tkLabel(p))+'</div>'+
+        '<div class="t2">'+esc(p.name||'')+'</div></div></div></td>'+
+      '<td class="hide-xs">'+idealTierBadge(r.row)+'</td>'+
+      '<td class="num hide-xs">'+nf(num(p._w),1)+'%</td>'+
+      '<td class="num">'+idealPctTxt(r.old)+'</td>'+
+      '<td class="num"><b>'+nf(r.next,2)+'%</b></td>'+
+      '<td class="num mask">'+signedEur0(r.diff)+'</td>'+
+      '<td><span class="badge'+(r.badge.c?' '+r.badge.c:'')+'" data-idb="'+r.badge.k+'">'+r.badge.l+'</span>'+
+        (notes.length?'<div class="cellsub">'+notes.join(' · ')+'</div>':'')+'</td>'+
+    '</tr>';
+  }).join('');
+}
+const idealCountTxt=(n,m)=>n+' of '+m;
+/* Una riga "barra + tacca": la barra arriva al peso attuale, la tacca sta sul
+   peso ideale (solo se lo scenario ne ha). inv 0 = niente lato reale. */
+function idealBarRow(it,scale,inv){
+  const pc=v=>Math.min(100,Math.max(0,v/scale*100)).toFixed(1);
+  const hasNow=inv>0, dev=it.ideal-it.now, line=Math.abs(dev)<1;
+  const badge=!hasNow?'':line?'<span class="badge sm u">in line</span>'
+    :it.now>it.ideal?'<span class="badge sm d">↑ over</span>':'<span class="badge sm d">↓ under</span>';
+  return '<div class="id-br" data-idk="'+esc(it.k)+'">'+
+    '<div class="id-br-hd"><span class="id-dot" style="background:'+it.c+'"></span><span class="nm">'+esc(it.l||it.k)+'</span>'+
+      '<b class="num">'+(hasNow?nf(it.now,1)+'%':'–')+'</b>'+badge+'</div>'+
+    '<div class="rb-bar"><div class="track"><i style="width:'+(hasNow?pc(it.now):0)+'%;background:'+it.c+'"></i></div>'+
+      (it.ideal>0?'<span class="mk" style="left:'+pc(it.ideal)+'%" title="ideal '+nf(it.ideal,1)+'%"></span>':'')+'</div>'+
+    '<div class="id-br-ft"><span>ideal '+nf(it.ideal,1)+'%</span>'+
+      (hasNow?(line?'<span>in line</span>':'<span class="mask">'+signedEur0(it.eur)+' to ideal</span>'):'')+'</div>'+
+  '</div>';
+}
+function idealBarsHTML(items,inv){
+  const scale=Math.max(1,...items.map(x=>Math.max(x.ideal,inv>0?x.now:0)));
+  return items.map(x=>idealBarRow(x,scale,inv)).join('');
+}
+function idealSideHTML(d,id){
+  const inv=d.inv, nTit=Object.keys(idealPct(id.rows)).length;
+  const tc=k=>PTIER_COLORS[k]||'var(--muted)';
+  const segs=d.tier.filter(x=>x.ideal>0);
+  const donut=idealDonutSVG(segs.map(x=>({v:x.ideal,c:tc(x.k),t:x.k+' · '+nf(x.ideal,1)+'%'+idealEurT(x.ideal/100*inv)})));
+  const aria='Ideal allocation by tier: '+segs.map(x=>x.k+' '+nf(x.ideal,1)+'%').join(', ');
+  const tiers='<div class="card" id="idTiers"><div class="card-hd"><h2>Allocation by tier</h2></div><div class="card-bd">'+
+    '<div class="id-donut" role="img" aria-label="'+esc(aria)+'">'+donut+
+      '<div class="dcenter"><div><div class="l">Ideal</div><div class="v">'+nTit+'</div><div class="s">'+(nTit===1?'asset':'assets')+'</div></div></div></div>'+
+    idealBarsHTML(d.tier.map(x=>Object.assign({c:tc(x.k)},x)),inv)+
+    '<div class="cellsub id-legend">bar = now · tick = ideal</div></div></div>';
+  const pal=(a)=>a.map((x,i)=>Object.assign({c:PAL[i%PAL.length]},x));
+  const fac='<div class="card" id="idFactors"><div class="card-hd"><h2>Factor style</h2></div><div class="card-bd">'+
+    idealBarsHTML(pal(d.factor),inv)+'</div></div>';
+  const pf='<div class="card" id="idPlatforms"><div class="card-hd"><h2>Platforms</h2></div><div class="card-bd">'+
+    idealBarsHTML(pal(d.platform),inv)+'</div></div>';
+  const tmax=Math.max(1,...d.theme.map(x=>x.ideal));
+  const th='<div class="card" id="idThemes"><div class="card-hd"><h2>Top themes</h2></div><div class="card-bd">'+
+    (d.theme.length?d.theme.map(x=>'<div class="id-th"><div class="id-th-hd"><span class="nm">'+esc(x.k)+'</span><b class="num">'+nf(x.ideal,1)+'%</b></div>'+
+      '<div class="track"><i style="width:'+(x.ideal/tmax*100).toFixed(1)+'%;background:var(--accent)"></i></div></div>').join('')
+      :'<div class="cellsub">No themes in the scenario.</div>')+'</div></div>';
+  return tiers+fac+pf+th;
+}
+function idealClassesHTML(d){
+  const inv=d.inv, list=d.cls.map((x,i)=>Object.assign({c:PAL[i%PAL.length]},x));
+  const live=list.filter(x=>x.ideal>0);
+  const aria='Ideal asset classes: '+live.map(x=>x.k+' '+nf(x.ideal,1)+'%').join(', ');
+  const bar='<div class="id-cbar" role="img" aria-label="'+esc(aria)+'">'+live.map(x=>
+    '<span class="id-cseg'+(x.c==='var(--accent)'?' acc':'')+'" style="width:'+x.ideal.toFixed(2)+'%;background:'+x.c+'" title="'+
+      esc(x.k+' · '+nf(x.ideal,1)+'%'+(inv>0?idealEurT(x.eur):''))+'">'+
+      (x.ideal>=4.5?'<span class="lb">'+nf(x.ideal,1)+'%</span>':'')+'</span>').join('')+'</div>';
+  const rows='<div class="id-clist">'+list.map(x=>'<div class="id-cl" data-idcls="'+esc(x.k)+'"><span class="id-dot" style="background:'+x.c+'"></span>'+
+    '<span class="nm">'+esc(x.k)+'</span><span class="pc num">'+nf(x.ideal,1)+'%</span>'+
+    '<span class="am num">'+(inv>0?'<span class="mask">'+money0(x.eur)+'</span>':'–')+'</span></div>').join('')+'</div>';
+  const e=d.expo;
+  const expo='<div class="id-expo"><span class="flbl">Economic exposure</span> '+
+    '<span>Equities <b class="num">'+nf(e.azioni,1)+'%</b></span> · <span>Bonds <b class="num">'+nf(e.bond,1)+'%</b></span> · '+
+    '<span>Gold &amp; MF <b class="num">'+nf(e.oroMf,1)+'%</b></span>'+(e.crypto>=.05?' · <span>Crypto <b class="num">'+nf(e.crypto,1)+'%</b></span>':'')+
+    ' · <span>Gross <b class="num">'+nf(e.lorda,1)+'%</b></span></div>'+
+    '<div class="cellsub" style="margin-top:4px;white-space:normal">Il 90/60 conta 90% azioni + 60% bond per ogni euro.</div>';
+  return '<div class="card" id="idClasses"><div class="card-hd"><h2><span class="chip a">'+ic('pie',17)+'</span> Asset classes (ideal)</h2>'+
+    (inv>0?'<div class="right"><span class="sub">amounts on today\'s invested portfolio</span></div>':'')+'</div>'+
+    '<div class="card-bd">'+bar+rows+expo+'</div></div>';
+}
+/* i sei indicatori */
+function idealStatsHTML(id,plan,wp,nAct){
+  const cnt=idealCounts(plan), liveN=Object.keys(idealPct(id.rows)).length, matched=liveN-plan.unmatchedRows.length;
+  const sellEur=plan.rows.filter(r=>r.next===0&&(r.old==null||r.old>0)).reduce((a,r)=>a+Math.max(0,num(r.p._value)),0);
+  const off=nAct&&Math.abs(plan.sumNext-100)>=.5;
+  const buyPct=plan.buy.reduce((a,b)=>a+b.pct,0), depNo=plan.deposits.filter(p=>idealTw(p)==null).length;
+  const why=[];
+  if(buyPct>=.05)why.push('to buy '+nf(buyPct,1)+'%');
+  if(depNo)why.push(depNo===1?'1 deposit without target':depNo+' deposits without target');
+  const k=(key,l,v,s,cls)=>'<div class="kpi" data-ids="'+key+'"><div class="l">'+l+'</div>'+v+'<div class="s'+(cls||'')+'">'+s+'</div></div>';
+  return '<div class="id-stats" id="idStats">'+
+    k('share','Investable share','<div class="v num" data-idq="'+plan.Q+'">'+nf(plan.Q,1)+'%</div>','deposit accounts excluded')+
+    k('matched','Matched','<div class="v num"><span data-idm="'+matched+'">'+matched+'</span> / '+liveN+'</div>',
+      nAct?'+ '+cnt.pos+' '+(cnt.pos===1?'position':'positions')+' not matched':'no positions yet')+
+    k('change','To change','<div class="v num" data-idc="change">'+cnt.change+'</div>','positions with a new target')+
+    k('sell','To sell all','<div class="v num" data-idc="sell">'+cnt.sell+'</div>',
+      cnt.sell?'<span class="mask">'+money0(sellEur)+'</span> to sell':'nothing to sell')+
+    k('buy','To buy','<div class="v num" data-idc="buy">'+cnt.buy+'</div>',
+      !cnt.buy?'nothing to buy':wp.add.length?wp.add.length+' new in watchlist':'all in watchlist')+
+    k('sum','Target sum after apply','<div class="v num'+(off?' bad':'')+'" data-idsum="'+plan.sumNext+'">'+(nAct?nf(plan.sumNext,1)+'%':'–')+'</div>',
+      !nAct?'no positions yet':off?(why.length?why.join(' · '):'check the targets'):'≈ 100%',off?' bad':'')+
+  '</div>';
+}
+/* righe "To buy" e loro stato in watchlist */
+function idealBuyHTML(plan,wp,tv){
+  const st={};
+  wp.add.forEach(a=>{ st[idealTk(a.row.ticker)]='<span class="badge sm" data-idws="add">added on apply</span>'; });
+  wp.update.forEach(u=>{ st[idealTk(u.row.ticker)]='<span class="badge sm w" data-idws="update">target '+(u.old==null?'–':nf(u.old,2)+'%')+' → '+nf(u.next,2)+'%</span>'; });
+  wp.ok.forEach(o=>{ st[idealTk(o.row.ticker)]='<span class="badge sm u" data-idws="ok">in watchlist</span>'; });
+  const tierDot=r=>{ const t=normPTier(r.tier); return '<span class="id-dot" style="background:'+(PTIER_COLORS[t]||'var(--muted)')+'" title="'+esc(t||'Unassigned')+'"></span>'; };
+  return '<div class="card" id="idBuyCard"><div class="card-hd"><h2><span class="chip g">'+ic('plus',17)+'</span> To buy → Watchlist</h2>'+
+      '<div class="right"><button class="btn btn-ghost btn-sm" id="idOpenWl">Open watchlist</button></div></div>'+
     '<div class="card-bd" id="idBuy">'+
       (plan.buy.length
-        ?'<div class="note" style="margin-bottom:10px">Non hanno ancora una posizione: il target si potrà applicare dopo il primo acquisto.</div>'+
-          plan.buy.map(b=>'<div class="kv" data-idbuy="'+esc(b.row.ticker)+'"><span class="k"><b>'+esc(b.row.ticker)+'</b> '+
-            '<span class="cellsub">'+esc(b.row.name)+'</span></span>'+
-            '<span class="v num">'+nf(b.pct,2)+'% · <span class="mask">'+money0(b.eur)+'</span></span></div>').join('')
+        ?'<div class="note" style="margin-bottom:10px">Con Apply targets questi titoli entrano in watchlist con il loro peso target.</div>'+
+          plan.buy.map(b=>'<div class="id-buy" data-idbuy="'+esc(b.row.ticker)+'">'+
+            '<div class="k">'+tierDot(b.row)+'<b>'+esc(b.row.ticker)+'</b> <span class="cellsub">'+esc(b.row.name)+'</span></div>'+
+            '<div class="v num">'+nf(b.pct,2)+'%'+(tv>0?' · <span class="mask">'+money0(b.eur)+'</span>':'')+'</div>'+
+            '<div class="st">'+(st[idealTk(b.row.ticker)]||'')+'</div></div>').join('')
         :'<div class="cellsub">Every scenario row has a position.</div>')+
+      (wp.left.length?'<div class="sec-t" style="margin-top:16px">No longer in the scenario</div>'+
+        '<div class="cellsub" style="white-space:normal;margin-bottom:6px">Restano in watchlist: toglili a mano se non ti servono più.</div>'+
+        wp.left.map(w=>'<div class="kv" data-idleft="'+esc(String(w.id))+'"><span class="k"><b>'+esc(tkLabel(w))+'</b> <span class="cellsub">'+esc(w.name||'')+'</span></span>'+
+          '<span class="v num">'+(w.targetWeight==null||w.targetWeight===''?'–':nf(num(w.targetWeight),2)+'%')+'</span></div>').join(''):'')+
     '</div></div>';
-  const tools='<div class="btnrow" style="margin-top:14px">'+
-      '<button class="btn btn-ghost btn-sm" id="idImport">Import scenario CSV</button>'+
-      '<button class="btn btn-ghost btn-sm" id="idReset">Reset to Scenario B</button></div>'+
-    '<input type="file" id="idealFile" accept=".csv,text/csv,text/plain" style="display:none">';
-  if(!nAct){
-    return '<div class="note">Non ci sono posizioni attive: quando ne avrai, qui vedrai i loro target. Intanto, ecco cosa compra lo scenario.'+
-      tools+'</div><div class="mt18">'+buyCard+'</div>';
-  }
+}
+function idealHTML(id,plan,tv,nAct,wp){
+  const cnt=idealCounts(plan), la=id.lastApply;
+  wp=wp||{add:[],update:[],ok:[],left:[]};
+  const canApply=cnt.change+wp.add.length+wp.update.length>0;
+  const posLbl=p=>esc(tkLabel(p))+(p.name&&p.name!==tkLabel(p)?' <span class="cellsub">'+esc(p.name)+'</span>':'');
   const kv=(k,v,attr)=>'<div class="kv"'+(attr||'')+'><span class="k">'+k+'</span><span class="v">'+v+'</span></div>';
   const when=la?new Date(la.at).toLocaleDateString('it-IT',{day:'2-digit',month:'2-digit',year:'numeric'})+', '+fmtTime(la.at):'';
-  const sum='<div class="card"><div class="card-hd"><h2><span class="chip a">'+ic('wallet',17)+'</span> '+esc(id.name)+'</h2>'+
-      '<div class="right"><div class="btnrow">'+
-        '<button class="btn btn-primary btn-sm" id="idApply"'+(cnt.change?'':' disabled')+'>Apply targets</button>'+
+  /* scenario senza campi descrittivi (salvato prima, o CSV senza quelle colonne) */
+  const meta=idealMetaMissing(id.rows)
+    ?'<div class="note" id="idMetaNote">Reimporta il CSV dall\'artefatto per avere fattori, piattaforme e temi.</div>':'';
+  const head='<div class="card id-head"><div class="id-hd">'+
+      '<div class="ttl"><span class="chip a">'+ic('wallet',17)+'</span><div class="tx"><h2>'+esc(id.name)+'</h2>'+
+        '<div class="cellsub id-src">'+esc(id.source)+' · '+esc(fmtDate(id.asOf))+(la?' · last apply '+esc(when):'')+'</div></div></div>'+
+      '<div class="btnrow">'+
+        '<button class="btn btn-primary btn-sm" id="idApply"'+(canApply?'':' disabled')+'>Apply targets</button>'+
         (la?'<button class="btn btn-ghost btn-sm" id="idUndo" title="'+esc('Last apply: '+when)+'">Undo last apply</button>':'')+
-      '</div></div></div>'+
-    '<div class="card-bd" id="idSum">'+
-      '<div class="kv"><span class="k nw">Source</span><span class="v wr">'+esc(id.source)+' · '+esc(fmtDate(id.asOf))+'</span></div>'+
-      kv('Rows',live+' with weight'+(zero?' · '+zero+' at zero':''))+
-      kv('Investable share',nf(plan.Q,1)+'%',' data-idq="'+plan.Q+'"')+
-      '<div class="cellsub" style="padding:6px 0 4px;white-space:normal">La parte del portafoglio fuori dai conti deposito: i pesi dello scenario si scalano su questa quota, così con i depositi la somma dei target fa 100%.</div>'+
-      kv('To change','<span data-idc="change">'+cnt.change+'</span>')+
-      kv('To sell all','<span data-idc="sell">'+cnt.sell+'</span>')+
-      kv('To buy','<span data-idc="buy">'+cnt.buy+'</span>')+
-      kv('Not matched','<span data-idc="rows">'+cnt.rows+'</span> rows · <span data-idc="pos">'+cnt.pos+'</span> positions')+
-      (la?kv('Last apply',esc(when)):'')+
-      tools+
-    '</div></div>';
-  const rows=idealTableRows(plan,tv);
-  const manual=r=>r.row&&id.map[idealTk(r.row.ticker)]===String(r.p.id);
+        '<button class="btn btn-ghost btn-sm" id="idImport">Import scenario CSV</button>'+
+        '<button class="btn btn-ghost btn-sm" id="idReset">Reset to Scenario B</button></div>'+
+      '<input type="file" id="idealFile" accept=".csv,text/csv,text/plain" style="display:none">'+
+    '</div>'+(meta?'<div class="id-meta">'+meta+'</div>':'')+'</div>';
+  const d=idealDims(id,activeOf(plan));
+  const stats=idealStatsHTML(id,plan,wp,nAct);
+  const side='<div class="id-side" id="idSide">'+idealSideHTML(d,id)+'</div>';
+  const buy=idealBuyHTML(plan,wp,tv);
+  if(!nAct){
+    return head+stats+'<div class="id-grid">'+side+'<div class="id-main">'+
+      '<div class="note">Non ci sono posizioni attive: quando ne avrai, qui vedrai i loro target. Intanto, ecco cosa compra lo scenario.</div>'+
+      idealClassesHTML(d)+buy+'</div></div>';
+  }
+  /* tabella con i filtri */
+  const all=idealTableRows(plan,tv), f=idealF(), shown=idealFilterRows(all,f);
+  const tiers=TPLAN_ORDER.concat([IDEAL_NOTIER,IDEAL_OUT]).filter(t=>all.some(r=>idealRowTier(r)===t));
+  const tierLbl=t=>t===IDEAL_OUT?'Outside the scenario':t;
+  const filters='<div class="filters" id="idFilters">'+
+    '<input class="fs" id="idQ" type="search" placeholder="Search ticker or name…" aria-label="Search ticker or name" value="'+esc(f.q)+'">'+
+    '<select id="idFTier" aria-label="Scenario tier"><option value="">Tier: all</option>'+
+      tiers.map(t=>'<option value="'+esc(t)+'"'+(f.tier===t?' selected':'')+'>'+esc(tierLbl(t))+'</option>').join('')+'</select>'+
+    '<select id="idFAct" aria-label="Action">'+IDEAL_ACTS.map(a=>'<option value="'+a[0]+'"'+(f.act===a[0]?' selected':'')+'>'+
+      (a[0]?a[1]:'Action: all')+'</option>').join('')+'</select>'+
+    '<span class="fcount" id="idCount">'+idealCountTxt(shown.length,all.length)+'</span></div>';
   const sumOff=Math.abs(plan.sumNext-100)>=.5;
-  /* perché la somma non fa 100: titoli ancora da comprare, depositi senza target */
   const buyPct=plan.buy.reduce((a,b)=>a+b.pct,0), depNo=plan.deposits.filter(p=>idealTw(p)==null).length;
   const why=[];
   if(buyPct>=.05)why.push('i titoli ancora da comprare pesano '+nf(buyPct,1)+'%');
   if(depNo)why.push(depNo===1?'un conto deposito non ha target':depNo+' conti deposito non hanno target');
-  const tbl='<div class="card mt18"><div class="card-hd"><h2><span class="chip t">'+ic('balance',17)+'</span> Targets preview</h2></div>'+
+  const tbl='<div class="card" id="idPreview"><div class="card-hd"><h2><span class="chip t">'+ic('balance',17)+'</span> Targets preview</h2></div>'+
+    filters+
     '<div class="tbl-scroll"><table class="id-tbl"><thead><tr>'+
       '<th>Asset</th><th class="hide-xs">Scenario tier</th><th class="hide-xs">Weight</th><th>Target</th><th>New</th>'+
-      '<th>To new target</th><th>Action</th></tr></thead><tbody id="idRows">'+
-    rows.map(r=>{
-      const p=r.p, notes=[];
-      if(r.split>1)notes.push('split across '+r.split+' positions');
-      if(manual(r))notes.push('matched by hand');
-      return '<tr class="'+(r.change?'id-chg':'')+'" data-idpos="'+esc(String(p.id))+'">'+
-        '<td><div class="tk">'+avatarHTML(p)+'<div class="tk-tx"><div class="t1">'+esc(tkLabel(p))+'</div>'+
-          '<div class="t2">'+esc(p.name||'')+'</div></div></div></td>'+
-        '<td class="hide-xs">'+idealTierBadge(r.row)+'</td>'+
-        '<td class="num hide-xs">'+nf(num(p._w),1)+'%</td>'+
-        '<td class="num">'+idealPctTxt(r.old)+'</td>'+
-        '<td class="num"><b>'+nf(r.next,2)+'%</b></td>'+
-        '<td class="num mask">'+signedEur0(r.diff)+'</td>'+
-        '<td><span class="badge'+(r.badge.c?' '+r.badge.c:'')+'" data-idb="'+r.badge.k+'">'+r.badge.l+'</span>'+
-          (notes.length?'<div class="cellsub">'+notes.join(' · ')+'</div>':'')+'</td>'+
-      '</tr>';
-    }).join('')+
-    '</tbody></table></div>'+
+      '<th>To new target</th><th>Action</th></tr></thead><tbody id="idRows">'+idealRowsHTML(shown,id)+'</tbody></table></div>'+
     '<div class="card-bd">'+
-      kv('Target sum after apply','<b data-idsum="'+plan.sumNext+'">'+nf(plan.sumNext,1)+'%</b>')+
+      kv('Target sum after apply','<b>'+nf(plan.sumNext,1)+'%</b>')+
       '<div class="warnbox'+(sumOff?' on':'')+'" id="idSumWarn">⚠ Dopo l\'applicazione la somma dei target non farà 100%: '+
         (why.length?why.join('; '):'controlla i target qui sopra')+'.</div>'+
     '</div></div>';
   /* posizioni libere per l'abbinamento a mano: fuori scenario, più quella già
      scelta per la riga (così la si vede selezionata) */
+  const manual=r=>r.row&&id.map[idealTk(r.row.ticker)]===String(r.p.id);
   const opts=(sel)=>'<option value="">—</option>'+plan.outside.concat(sel?[sel]:[])
     .slice().sort((a,b)=>tkLabel(a).localeCompare(tkLabel(b)))
     .map(p=>'<option value="'+esc(String(p.id))+'"'+(sel===p?' selected':'')+'>'+esc(tkLabel(p))+
@@ -15359,12 +15764,12 @@ function idealHTML(id,plan,tv,nAct){
   const byHand=plan.rows.filter(manual);
   const nm='<div class="card"><div class="card-hd"><h2><span class="chip t">'+ic('edit',17)+'</span> Not matched</h2></div>'+
     '<div class="card-bd" id="idUnmatched">'+
-      '<div class="sec-t">Scenario rows without a position</div>'+
+      '<div class="sec-t">Scenario rows without a position (<span data-idc="rows">'+cnt.rows+'</span>)</div>'+
       (plan.unmatchedRows.length?plan.unmatchedRows.map(r=>
         '<div class="kv id-pick" data-idrow="'+esc(idealTk(r.ticker))+'"><span class="k"><b>'+esc(r.ticker)+'</b> <span class="cellsub">'+esc(r.name)+'</span></span>'+
           '<span class="v">'+pick(r,null)+'</span></div>').join('')
         :'<div class="cellsub">None.</div>')+
-      '<div class="sec-t" style="margin-top:14px">Positions outside the scenario</div>'+
+      '<div class="sec-t" style="margin-top:14px">Positions outside the scenario (<span data-idc="pos">'+cnt.pos+'</span>)</div>'+
       (plan.outside.length?plan.outside.map(p=>
         '<div class="kv" data-idout="'+esc(String(p.id))+'"><span class="k">'+posLbl(p)+'</span>'+
           '<span class="v num">'+nf(num(p._w),1)+'% → 0%</span></div>').join('')
@@ -15374,7 +15779,7 @@ function idealHTML(id,plan,tv,nAct){
           '<span class="v">'+pick(r.row,r.p)+'</span></div>').join(''):'')+
       '<div class="cellsub" style="margin-top:10px;white-space:normal">Abbina a mano le righe il cui ticker è diverso da quello della posizione (per esempio per il suffisso di borsa).</div>'+
     '</div></div>';
-  const dep='<div class="card mt18"><div class="card-hd"><h2><span class="chip g">'+ic('wallet',17)+'</span> Deposits (excluded)</h2></div>'+
+  const dep='<div class="card"><div class="card-hd"><h2><span class="chip g">'+ic('wallet',17)+'</span> Deposits (excluded)</h2></div>'+
     '<div class="card-bd" id="idDeposits">'+
       (plan.deposits.length?plan.deposits.map(p=>{
         const t=idealTw(p);
@@ -15386,29 +15791,73 @@ function idealHTML(id,plan,tv,nAct){
       '<div class="cellsub" style="margin-top:8px;white-space:normal">I target dei conti deposito non si cambiano da questa pagina.</div>'
       :'<div class="cellsub">No deposit accounts.</div>')+
     '</div></div>';
-  return sum+tbl+'<div class="grid g2 mt18">'+buyCard+nm+'</div>'+dep;
+  return head+stats+'<div class="id-grid">'+side+'<div class="id-main">'+idealClassesHTML(d)+tbl+'</div></div>'+
+    '<div class="id-bottom">'+buy+'<div class="id-col">'+nm+dep+'</div></div>';
+}
+/* posizioni attive del piano (abbinate, fuori scenario, depositi) */
+const activeOf=plan=>plan.rows.map(r=>r.p).concat(plan.deposits);
+/* ultima tabella disegnata: i filtri la ridisegnano senza rifare la pagina,
+   così il campo di ricerca tiene il fuoco */
+let idealLast=null;
+function idealOnFilter(){
+  if(!idealLast)return;
+  const f=idealF(), q=$('#idQ'), t=$('#idFTier'), a=$('#idFAct');
+  if(q)f.q=q.value; if(t)f.tier=t.value; if(a)f.act=a.value;
+  const shown=idealFilterRows(idealLast.rows,f), body=$('#idRows'), c=$('#idCount');
+  if(body)body.innerHTML=idealRowsHTML(shown,idealLast.id);
+  if(c)c.textContent=idealCountTxt(shown.length,idealLast.rows.length);
+}
+/* etichette % nella barra delle classi: nascoste se non ci stanno */
+function idealFitLabels(root){
+  Array.from(root.querySelectorAll('.id-cseg .lb')).forEach(l=>{
+    l.classList.remove('off');
+    if(l.scrollWidth>l.parentNode.clientWidth-4)l.classList.add('off');
+  });
 }
 function renderIdeal(){
   const root=$('#idealRoot'); if(!root)return;
   const id=idealState(), act=activePositions(), tv=T&&T.value>0?T.value:0;
   const plan=idealPlan(id,act,tv);
-  root.innerHTML=idealHTML(id,plan,tv,act.length);
+  root.innerHTML=idealHTML(id,plan,tv,act.length,idealWatchPlan(plan,S.watchlist));
+  idealLast={rows:idealTableRows(plan,tv),id:id};
   const ap=$('#idApply'); if(ap)ap.addEventListener('click',idealOnApply);
   const un=$('#idUndo'); if(un)un.addEventListener('click',idealOnUndo);
   const fi=$('#idealFile'), im=$('#idImport'), rs=$('#idReset');
   if(im&&fi)im.addEventListener('click',()=>fi.click());
   if(fi)fi.addEventListener('change',e=>{ const f=e.target.files[0]; if(f)idealOnFile(f); e.target.value=''; });
   if(rs)rs.addEventListener('click',idealOnReset);
+  const wl=$('#idOpenWl'); if(wl)wl.addEventListener('click',()=>go('watchlist'));
+  const q=$('#idQ'); if(q)q.addEventListener('input',idealOnFilter);
+  ['#idFTier','#idFAct'].forEach(s=>{ const e=$(s); if(e)e.addEventListener('change',idealOnFilter); });
   Array.from(root.querySelectorAll('select[data-idmap]')).forEach(s=>s.addEventListener('change',()=>idealOnMap(s)));
+  idealFitLabels(root);
+}
+/* "Riscrivere il target di 12 posizioni, aggiungere 2 titoli alla watchlist e
+   aggiornarne 1? Puoi annullare.": le parti a zero si omettono */
+function idealApplyMsg(n,a,u){
+  const tit=k=>k===1?'1 titolo':k+' titoli', parts=[];
+  if(n)parts.push('riscrivere il target di '+(n===1?'1 posizione':n+' posizioni'));
+  if(a)parts.push('aggiungere '+tit(a)+' alla watchlist');
+  if(u)parts.push(a?'aggiornarne '+u:'aggiornare il target di '+tit(u)+' della watchlist');
+  const s=parts.length>1?parts.slice(0,-1).join(', ')+' e '+parts[parts.length-1]:parts[0]||'';
+  return s.charAt(0).toUpperCase()+s.slice(1)+'? Puoi annullare.';
 }
 function idealOnApply(){
-  const plan=idealPlan(idealState(),activePositions(),T&&T.value>0?T.value:0);
-  const n=plan.rows.filter(r=>r.change).length; if(!n)return;
-  if(!confirm('Riscrivere il target di '+(n===1?'1 posizione':n+' posizioni')+'? I valori attuali restano salvati e puoi annullare.'))return;
-  idealApply(plan); enrich(); renderIdeal(); toast('Targets applied');
+  const plan=idealPlan(idealState(),activePositions(),T&&T.value>0?T.value:0), wp=idealWatchPlan(plan,S.watchlist);
+  const n=plan.rows.filter(r=>r.change).length, a=wp.add.length, u=wp.update.length;
+  if(!n&&!a&&!u)return;
+  if(!confirm(idealApplyMsg(n,a,u)))return;
+  idealApply(plan,wp); enrich(); renderIdeal(); toast('Targets applied');
+  /* il prezzo dei titoli aggiunti: la stessa richiesta di un titolo aggiunto a mano */
+  const la=idealState().lastApply, ids=la&&la.wl?la.wl.added.map(String):[];
+  (S.watchlist||[]).filter(w=>w&&ids.indexOf(String(w.id))>-1).forEach(refreshWatchOne);
 }
 function idealOnUndo(){
-  if(!idealState().lastApply)return;
+  const la=idealState().lastApply; if(!la)return;
+  const ids=la.wl?la.wl.added.map(String):[];
+  const k=(S.watchlist||[]).filter(w=>w&&ids.indexOf(String(w.id))>-1).length;
+  if(k&&!confirm('Annullare l\'ultima applicazione? Toglie dalla watchlist '+
+    (k===1?'1 titolo aggiunto allora, anche se l\'hai modificato.':k+' titoli aggiunti allora, anche se li hai modificati.')))return;
   idealUndo(); enrich(); renderIdeal(); toast('Targets restored');
 }
 /* scelta nel menu di una riga: abbina la riga a quella posizione, "—" toglie */
@@ -15419,7 +15868,9 @@ function idealOnMap(sel){
   save(); renderIdeal();
 }
 /* CSV esportato dall'artefatto "Wallet · Scenario B" ("Esporta CSV"):
-   separatore ;, colonne cercate per nome (Ticker, Nome, Tier, Peso EUR). Le
+   separatore ;, colonne cercate per nome. Obbligatorie Ticker e Peso EUR;
+   Nome, Tier, Tema, Tipo, Asset class, Piattaforma, Settore, Fattore,
+   Rischio e TER % si leggono se ci sono (assenti → campi vuoti). Le
    righe dei titoli finiscono alla prima riga vuota o senza ticker; le righe
    "Capitale di riferimento" e "Totale allocato" non sono titoli. Il peso viene
    da "Peso EUR", mai da "Peso %". Pura: {ok, rows, nLive, nZero, total} o
@@ -15434,6 +15885,9 @@ function idealFromCSV(text){
   const hd=t[0].map(c=>String(c).trim().toLowerCase()), col=n=>hd.indexOf(n);
   const ct=col('ticker'), cw=col('peso eur'), cn=col('nome'), cr=col('tier');
   if(ct<0||cw<0)return {ok:false,err:'Missing Ticker or Peso EUR column'};
+  /* campi descrittivi: colonna assente → campo vuoto. TER % è già in %. */
+  const cm={tema:col('tema'),type:col('tipo'),assetClass:col('asset class'),platform:col('piattaforma'),
+    sector:col('settore'),factor:col('fattore'),risk:col('rischio'),ter:col('ter %')};
   const cell=(r,c)=>c<0||r[c]==null?'':String(r[c]).trim();
   const rows=[];
   for(let i=1;i<t.length;i++){
@@ -15441,7 +15895,9 @@ function idealFromCSV(text){
     if(r.some(c=>IDEAL_CSV_STOP.test(String(c).trim())))break;
     const tk=cell(r,ct); if(!tk)break;
     let w=num(r[cw]); if(!isFinite(w)||w<0)w=0;
-    rows.push({ticker:tk,name:cell(r,cn),tier:cell(r,cr),weight:w});
+    const o={ticker:tk,name:cell(r,cn),tier:cell(r,cr),weight:w};
+    Object.keys(cm).forEach(k=>{ o[k]=cell(r,cm[k]); });
+    rows.push(idealRow(o));
   }
   const live=rows.filter(r=>r.weight>0);
   if(!live.length)return {ok:false,err:'No rows with a weight'};
@@ -15451,7 +15907,7 @@ function idealFromCSV(text){
    assenti); abbinamenti manuali e annulla restano, i target non si toccano. */
 function idealImport(parsed,fileName){
   const id=idealState();
-  id.rows=parsed.rows.map(r=>({ticker:r.ticker,name:r.name,tier:r.tier,weight:r.weight}));
+  id.rows=parsed.rows.map(idealRow).filter(Boolean);
   id.source=String(fileName==null?'':fileName).trim()||'CSV';
   id.asOf=todayISO();
   save();
@@ -15656,6 +16112,8 @@ function wire(){
     S.settings.privacy=!S.settings.privacy; applyPrivacy(); save();
     /* i tooltip delle distribuzioni e della mappa contengono importi: vanno riscritti */
     if(UI.page==='analisi'){ renderRiskDist(); renderFactorDist(); renderPerfMap(); }
+    /* e quelli di Ideal portfolio (ciambella e barra delle classi) */
+    if(UI.page==='ideale')renderIdeal();
   });
   $('#btnRefresh').addEventListener('click',()=>refreshPrices(false));
   /* --- Castle: la cornice segue la finestra, la rotazione, la barra del
