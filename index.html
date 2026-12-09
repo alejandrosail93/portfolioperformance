@@ -3836,7 +3836,7 @@ function tplanRows(positions,total,plan){
    esteso perché normalizeState() gira prima di FACTOR_ORDER (un test controlla
    che coincidano). FPLAN_BAND: i punti di banda seminati attorno a un target
    nuovo. */
-const FPLAN_ORDER=['Market Beta','Value','Quality','Quality-Growth','Growth','Speculative','Diversifiers','Real Assets / Inflation Hedge'];
+const FPLAN_ORDER=['Market Beta','Value','Quality','Quality-Growth','Growth','Momentum','Speculative','Diversifiers','Real Assets / Inflation Hedge'];
 const FPLAN_BAND=3;
 /* Una riga del piano, o null se il target non è un numero (riga fuori dal
    piano; 0 è un target vero). Numeri fra 0 e 100; min o max mancanti o non
@@ -4486,7 +4486,8 @@ const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;',
 function num(v){
   if(typeof v==='number')return isFinite(v)?v:0;
   if(v==null)return 0;
-  let s=String(v).trim().replace(/[^\d,.\-]/g,''); if(!s)return 0;
+  /* il meno tipografico "−" (U+2212, quello che l'app mostra) vale come "-" */
+  let s=String(v).trim().replace(/−/g,'-').replace(/[^\d,.\-]/g,''); if(!s)return 0;
   const lc=s.lastIndexOf(','),ld=s.lastIndexOf('.');
   if(lc>-1&&ld>-1){ s = lc>ld ? s.replace(/\./g,'').replace(',','.') : s.replace(/,/g,''); }
   else if(lc>-1){
@@ -4494,7 +4495,9 @@ function num(v){
        una sola virgola = sempre decimale, quante che siano le cifre dopo */
     s = (s.match(/,/g)||[]).length>1 ? s.replace(/,/g,'') : s.replace(',','.'); }
   else if(ld>-1){ const d=(s.match(/\./g)||[]).length, a=s.length-ld-1;
-    if(d>1||(a===3&&/^-?\d{1,3}(\.\d{3})+$/.test(s))) s=s.replace(/\./g,''); }
+    /* un solo punto e tre cifre = migliaia ("1.234"), ma non dopo uno zero:
+       "0.125" non può essere 125 */
+    if(d>1||(a===3&&/^-?[1-9]\d{0,2}(\.\d{3})+$/.test(s))) s=s.replace(/\./g,''); }
   const n=parseFloat(s); return isFinite(n)?n:0;
 }
 /* Valore numerico dentro un campo di testo: virgola decimale e nessun separatore
@@ -4532,9 +4535,14 @@ const qtyf=n=>Number(n||0).toLocaleString('it-IT',{maximumFractionDigits:6});
 /* Oggi nella data locale del dispositivo, "AAAA-MM-GG": la data proposta nei
    campi data (transazioni, posizioni, snapshot, obiettivi), quella delle righe
    CSV senza data e del registro delle Regole. Non toISOString(), che è in UTC:
-   fra mezzanotte e l'una (le due d'estate) darebbe il giorno prima. */
-const todayISO=()=>{ const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
-function fmtDate(iso){ if(!iso)return '—'; const p=String(iso).slice(0,10).split('-'); return p[2]+'/'+p[1]+'/'+p[0]; }
+   fra mezzanotte e l'una (le due d'estate) darebbe il giorno prima. Con una
+   Date dà il giorno di quella, sempre nell'ora locale. */
+const todayISO=t=>{ const d=t instanceof Date?t:new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
+/* "gg/mm/aaaa" da una data ISO o da un istante (numero, in ms). L'istante si
+   legge nell'ora locale: con toISOString(), in UTC, una barra mensile europea
+   (mezzanotte della borsa = 22-23 UTC del giorno prima) compariva col giorno
+   prima, "31/03" per la barra di aprile. */
+function fmtDate(iso){ if(!iso)return '—'; if(typeof iso==='number'){ const d=new Date(iso); return isFinite(d.getTime())?String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+d.getFullYear():'—'; } const p=String(iso).slice(0,10).split('-'); return p[2]+'/'+p[1]+'/'+p[0]; }
 function fmtTime(ts){ return new Date(ts).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'}); }
 const $=s=>document.querySelector(s);
 const $$=s=>Array.from(document.querySelectorAll(s));
@@ -4788,8 +4796,16 @@ function onLogoError(e){
 /* ==========================================================================
    4. VALUTE
    ========================================================================== */
+/* un cambio salvato a 0 o non valido (vecchi dati, campo svuotato prima della
+   correzione) azzererebbe ogni posizione in quella valuta: vale il default */
 function fxRate(cur){ if(!cur||cur===BASE)return 1;
-  const r=S.fx[cur]; return r!=null?r:(DEFAULT_FX[cur]!=null?DEFAULT_FX[cur]:1); }
+  const r=S.fx[cur]; return r>0?r:(DEFAULT_FX[cur]!=null?DEFAULT_FX[cur]:1); }
+/* Cambio scritto a mano nelle Impostazioni: solo un numero maggiore di zero.
+   Vuoto o zero non si salvano (false) e resta il cambio di prima. */
+function fxSetManual(cur,raw){
+  const v=num(raw); if(!(v>0))return false;
+  S.fx[cur]=v; return true;
+}
 function usedCurrencies(){ const s={};
   S.positions.forEach(p=>{const c=p.currency||BASE; if(c!==BASE)s[c]=1;}); return Object.keys(s).sort(); }
 function ensureFx(){ usedCurrencies().forEach(c=>{ if(S.fx[c]==null)S.fx[c]=DEFAULT_FX[c]!=null?DEFAULT_FX[c]:1; }); S.fx[BASE]=1; }
@@ -5483,7 +5499,7 @@ Chart.area=function(host,pts,opt){
     cur.querySelector('line').setAttribute('x1',p.x); cur.querySelector('line').setAttribute('x2',p.x);
     cur.querySelector('circle').setAttribute('cx',p.x); cur.querySelector('circle').setAttribute('cy',p.y);
     tip.classList.add('on');
-    tip.innerHTML='<div class="d">'+esc(opt.fmtTipX?opt.fmtTipX(pts[bi].t):fmtDate(new Date(pts[bi].t).toISOString()))+'</div>'+
+    tip.innerHTML='<div class="d">'+esc(opt.fmtTipX?opt.fmtTipX(pts[bi].t):fmtDate(pts[bi].t))+'</div>'+
                   '<div class="v">'+(opt.fmtTip?opt.fmtTip(pts[bi],bi):money(pts[bi].v))+'</div>';
     const tp=chartTipPos(p.x,p.y,W,H,r,uiZoom(),60);
     tip.style.left=tp.left+'px';
@@ -5827,11 +5843,15 @@ function rangeCut(series,r){
   if(!series.length)return series;
   const end=series[series.length-1].t; let from=0;
   const d=new Date(end);
-  if(r==='1M') from=new Date(d.getFullYear(),d.getMonth()-1,d.getDate()).getTime();
-  else if(r==='6M') from=new Date(d.getFullYear(),d.getMonth()-6,d.getDate()).getTime();
+  /* lo stesso giorno n mesi prima, ma non oltre la fine di quel mese: dal 31
+     agosto 6M parte dal 28 febbraio, non dal 3 marzo (come perfTarget) */
+  const back=n=>{ const y=d.getFullYear(), m=d.getMonth()-n, last=new Date(y,m+1,0).getDate();
+    return new Date(y,m,Math.min(d.getDate(),last)).getTime(); };
+  if(r==='1M') from=back(1);
+  else if(r==='6M') from=back(6);
   else if(r==='YTD') from=new Date(d.getFullYear(),0,1).getTime();
-  else if(r==='1A') from=new Date(d.getFullYear()-1,d.getMonth(),d.getDate()).getTime();
-  else if(r==='3A') from=new Date(d.getFullYear()-3,d.getMonth(),d.getDate()).getTime();
+  else if(r==='1A') from=back(12);
+  else if(r==='3A') from=back(36);
   else return series;
   const cut=series.filter(p=>p.t>=from);
   return cut.length>=2?cut:series.slice(-2);
@@ -6028,7 +6048,7 @@ function renderHero(){
     else { const ra=a.cost>0?(a.value/a.cost-1)*100:0, rb=b.cost>0?(b.value/b.cost-1)*100:0;
            deltaPct=rb-ra; deltaAbs=(b.value-b.cost)-(a.value-a.cost); }
     lbl.textContent=D&&D.info.range==='1G'?(D.info.label==='today'?'today\'s session':'session of '+D.info.label)
-      :'since '+fmtDate(new Date(a.t).toISOString());
+      :'since '+fmtDate(a.t);
     pillChange(dl,deltaPct,deltaAbs); dl.hidden=false;
   }else{
     dl.hidden=true; dl.innerHTML=''; lbl.textContent='';
@@ -6364,7 +6384,7 @@ function renderSettings(){
   $('#stPos').textContent=activeCount()+(T.nClosed?' · '+T.nClosed+' closed':'');
   $('#stTx').textContent=S.positions.reduce((a,p)=>a+((p.tx||[]).length),0);
   $('#stSnap').textContent=(S.history||[]).length;
-  $('#stUpd').textContent=S.lastUpdate?fmtDate(new Date(S.lastUpdate).toISOString())+' · '+fmtTime(S.lastUpdate):'never';
+  $('#stUpd').textContent=S.lastUpdate?fmtDate(S.lastUpdate)+' · '+fmtTime(S.lastUpdate):'never';
   const cur=usedCurrencies();
   $('#fxRows').innerHTML=cur.length?cur.map(c=>
     '<div class="kv"><span class="k">1 '+esc(c)+' =</span>'+
@@ -6373,7 +6393,9 @@ function renderSettings(){
     'style="width:120px;text-align:right;padding:6px 9px">€</span></div>').join('')
     :'<div class="note" style="margin:0">All positions are in euro: no FX rates to set.</div>';
   $$('#fxRows [data-fx]').forEach(inp=>inp.addEventListener('change',()=>{
-    S.fx[inp.getAttribute('data-fx')]=num(inp.value); save(); renderAll();
+    const c=inp.getAttribute('data-fx');
+    if(!fxSetManual(c,inp.value)){ inp.value=fnum(fxRate(c)); toast('The FX rate must be greater than zero','err'); return; }
+    save(); renderAll();
   }));
   const px=$('#fProxy');
   if(px&&document.activeElement!==px)px.value=(S.settings.proxy||'');
@@ -7651,7 +7673,7 @@ function demoData(){
   saveDHist();
   /* date di ingresso sfalsate: mostrano lo storico che parte da quando il
      titolo è entrato davvero in portafoglio */
-  const ago=m=>{ const d=new Date(); d.setMonth(d.getMonth()-m); return d.toISOString().slice(0,10); };
+  const ago=m=>{ const d=new Date(); d.setMonth(d.getMonth()-m); return todayISO(d); };
   [28,26,24,20,16,14,10,7,4].forEach((m,i)=>{ if(P[i])P[i].dateAdded=ago(m); });
   P.forEach((p,i)=>{ p.platform=PLATFORMS[i%PLATFORMS.length].k; });
   /* il tier di ogni titolo; l'Eni resta senza, per mostrare "Non assegnato" */
@@ -7684,7 +7706,7 @@ function demoData(){
     const d=new Date(now.getFullYear(),now.getMonth()-i,15);
     const drift=1+(Math.random()*.075-.026);
     v=v*drift+700; c+=700;
-    hist.push({date:d.toISOString().slice(0,10),value:Math.round(v),cost:Math.round(c)});
+    hist.push({date:todayISO(d),value:Math.round(v),cost:Math.round(c)});
   }
   const tot=enrich().value||v;
   const k=tot/hist[hist.length-1].value;
@@ -7706,7 +7728,10 @@ function demoData(){
    di ciano e verde menta, il verde e l'azzurro di --up e --sky. */
 const PAL=['var(--accent)','#e8b13c','#e0679b','#a072f0','#34d27b','#f2565b','#4fb0ff','#f08a3c',
            '#c9a27a','#c98ae0','#8b93ad','#d4c05a'];
-const FACTORS=['Nessuno','Market Beta','Value','Quality','Quality-Growth','Growth','Speculative','Diversifiers','Real Assets / Inflation Hedge'];
+/* Momentum c'è dal 9/12/2026: è il fattore di IS3R nel portafoglio ideale.
+   Prima mancava, e nella card Factor style il lato ideale lo contava sotto
+   "Momentum" mentre la posizione reale finiva sotto "None". */
+const FACTORS=['Nessuno','Market Beta','Value','Quality','Quality-Growth','Growth','Momentum','Speculative','Diversifiers','Real Assets / Inflation Hedge'];
 const ACTION_OK=300; /* tolleranza in € entro cui la posizione è considerata a target */
 const ACT={
   'Ok':{c:'',s:'●',l:'OK',t:'In line with target weight'},
@@ -8037,7 +8062,7 @@ function renderContrib(){
   host.innerHTML=arr.map(p=>{
     const v=p[k], up=v>=0, col=up?'var(--up)':'var(--down)';
     const w=up?(maxPos>0?v/maxPos*100:0):(maxNeg>0?-v/maxNeg*100:0);
-    return '<div class="cr" data-id="'+p.id+'" style="cursor:pointer"'+(tkFull(p)?' title="'+esc(tkFull(p))+'"':'')+'>'+
+    return '<div class="cr" data-id="'+esc(p.id)+'" style="cursor:pointer"'+(tkFull(p)?' title="'+esc(tkFull(p))+'"':'')+'>'+
       '<div class="top"><span class="n">'+avatarHTML(p,{size:20,radius:6,font:9})+'<span class="nt">'+esc(tkLabel(p))+'</span></span>'+
       (day?'<span class="pc px '+(p._dayPct>=0?'up':'down')+'">'+pctv(p._dayPct)+'</span>':'')+
       '<span class="a px mask '+(up?'up':'down')+'">'+(up?'+':'−')+money0(Math.abs(v))+'</span></div>'+
@@ -8135,7 +8160,7 @@ function renderTable(){
       /* un conto deposito: il nome al posto del ticker, il saldo come
          quantità (è denaro: mascherato), niente prezzi */
       const dep=isDeposit(p), dash='<span class="cellsub">—</span>';
-      return '<tr class="clk" data-id="'+p.id+'">'+
+      return '<tr class="clk" data-id="'+esc(p.id)+'">'+
         '<td><div class="tk">'+avatarHTML(p)+
           '<div class="tk-tx"><div class="t1"'+(!dep&&normAlias(p.alias)&&p.ticker&&normAlias(p.alias)!==p.ticker?' title="'+esc(p.ticker)+'"':'')+'>'+
             esc(dep?tkLabel(p):(normAlias(p.alias)||p.ticker||'—'))+(p._usesTx?' <span class="cellsub" title="'+
@@ -8157,7 +8182,7 @@ function renderTable(){
         '<td class="num hide-xs">'+(p.targetWeight!=null&&p.targetWeight!==''?nf(num(p.targetWeight),1)+'%':'<span class="cellsub">–</span>')+'</td>'+
         '<td class="num hide-xs mask'+(p._tDiff!=null?(p._tDiff>=0?' up':' down'):'')+'">'+
           (p._tDiff!=null?(p._tDiff>=0?'+':'−')+money0(Math.abs(p._tDiff)):'<span class="cellsub">–</span>')+'</td>'+
-        '<td class="rowacts">'+refreshBtn(p)+'<button class="rowbtn" data-edit="'+p.id+'" title="Edit">'+ic('settings',15)+'</button></td>'+
+        '<td class="rowacts">'+refreshBtn(p)+'<button class="rowbtn" data-edit="'+esc(p.id)+'" title="Edit">'+ic('settings',15)+'</button></td>'+
       '</tr>';
     }).join('');
   }
@@ -8962,7 +8987,7 @@ function refreshBtn(p){
   if(!p.ticker)return '<button class="rowbtn" disabled title="No ticker set — '+
     'enter a symbol for automatic updates">'+ic('refresh',15)+'</button>';
   const busy=refreshingIds.has(p.id);
-  return '<button class="rowbtn'+(busy?' spin':'')+'" data-refresh="'+p.id+'"'+(busy?' disabled':'')+
+  return '<button class="rowbtn'+(busy?' spin':'')+'" data-refresh="'+esc(p.id)+'"'+(busy?' disabled':'')+
     ' title="'+(busy?'Updating…':esc('Refresh price of '+p.ticker))+'">'+
     ic('refresh',15)+'</button>';
 }
@@ -9240,7 +9265,12 @@ function parseComposition(text,norm){
     line=line.trim(); if(!line)return;
     const m=line.match(/^(.+?)[:;\t,]\s*([\d.,]+)\s*%?\s*$/);
     if(!m)return;
-    const name=norm?norm(m[1].trim()):m[1].trim(), p=num(m[2].replace(',','.'));
+    /* una quota è al più 100: con un solo separatore è sempre decimale, anche
+       con tre cifre ("62,345" e "62.345" = 62,345). num() da solo legge
+       "62.345" come migliaia, e prima "62,345" diventava "62.345": la riga
+       pesava il 99,99% della composizione */
+    const v=m[2].trim(), name=norm?norm(m[1].trim()):m[1].trim(),
+      p=/^\d+[.,]\d+$/.test(v)?parseFloat(v.replace(',','.')):num(v);
     if(!name||!(p>0))return;
     if(at[name]!=null)out[at[name]].pct+=p;
     else{ at[name]=out.length; out.push({name:name,pct:p}); }
@@ -9793,8 +9823,8 @@ function renderRiskDist(){
 /* Market Beta tiene l'indaco, che era l'accento e ora è un colore di
    categoria: col verde acqua sarebbe accanto a due verdi, Value e Quality */
 const FACTOR_COLORS={'Market Beta':'#6c7cff','Value':'#25c685','Quality':'#5cc48d','Quality-Growth':'#b9b23f','Growth':'#e8b13c',
-  'Speculative':'#f2565b','Diversifiers':'#a072f0','Real Assets / Inflation Hedge':'#c08552','Nessuno':'#8b93ad'};
-const FACTOR_ORDER=['Market Beta','Value','Quality','Quality-Growth','Growth','Speculative','Diversifiers','Real Assets / Inflation Hedge','Nessuno'];
+  'Momentum':'#ef8f3c','Speculative':'#f2565b','Diversifiers':'#a072f0','Real Assets / Inflation Hedge':'#c08552','Nessuno':'#8b93ad'};
+const FACTOR_ORDER=['Market Beta','Value','Quality','Quality-Growth','Growth','Momentum','Speculative','Diversifiers','Real Assets / Inflation Hedge','Nessuno'];
 const FACTOR_SHORT={'Market Beta':'Beta','Quality-Growth':'Qual-Gr','Speculative':'Spec.','Diversifiers':'Divers.','Real Assets / Inflation Hedge':'Real Ass.'};
 /* fattore principale, Nessuno escluso, con gli stessi pesi delle barre: a
    parità vince il primo nell'ordine dei fattori */
@@ -9826,7 +9856,7 @@ function renderEtfList(){
     const txt=has?('declared composition: '+(cS.length?cS.length+' sectors':'')+
       (cS.length&&cC.length?' · ':'')+(cC.length?cC.length+' countries':''))
       :'no composition — counted as a single line';
-    return '<div class="etf-row" data-id="'+p.id+'" style="cursor:pointer">'+
+    return '<div class="etf-row" data-id="'+esc(p.id)+'" style="cursor:pointer">'+
       '<div class="nm"><span class="badge a">ETF</span> '+esc(p.name||p.ticker)+
       ' <span class="cellsub">'+esc(p.ticker||'')+'</span></div>'+
       '<div class="st">'+nf(T.value>0?p._value/T.value*100:0,1)+'% of portfolio</div>'+
@@ -10526,7 +10556,7 @@ function downloadHistory(only){
       ? HISTFAIL.filter(f=>tickers.indexOf(f.t)<0&&all.indexOf(f.t)>-1).concat(fails)
       : fails;
     const ko=fails.length, nSym=fails.filter(f=>f.kind==='symbol').length;
-    $('#histStatus').textContent='History updated on '+fmtDate(new Date().toISOString())+
+    $('#histStatus').textContent='History updated on '+fmtDate(Date.now())+
       ' · '+(tickers.length-ko)+'/'+tickers.length+' assets · last '+range.replace('y',' years')+
       (ko?' ('+ko+' failed'+(nSym?', '+nSym+' with unknown symbol':'')+')':'')+
       (adjBad.length?' · '+adjBad.length+' with inconsistent adjusted prices, close used ('+
@@ -11084,6 +11114,13 @@ const scBenchKey=()=>SC_BENCH[S.settings.scenBench]?S.settings.scenBench:'6040';
 /* Tabella effettiva: predefiniti più le tarature dell'utente. Le chiavi
    passano da normSector, così "Tecnologia" salvata a mano finisce sulla riga
    Technology e non ne crea una gemella. */
+/* Valore di un campo di sensibilità (f: eq, rate o infl) del settore k. Un
+   campo senza cifre torna al default del settore, come un limite vuoto nelle
+   Regole: prima diventava 0, cioè "insensibile allo scenario". */
+function scSensValue(k,f,raw){
+  if(/\d/.test(String(raw==null?'':raw)))return num(raw);
+  const d=SC_SECTOR[k]||SC_CLS.Other; return d[f];
+}
 function scTable(){
   const t={};
   Object.keys(SC_SECTOR).forEach(k=>{ t[k]={eq:SC_SECTOR[k].eq,rate:SC_SECTOR[k].rate,infl:SC_SECTOR[k].infl}; });
@@ -11381,7 +11418,8 @@ function renderScenAssump(m){
     const k=inp.getAttribute('data-scs'), TB=scTable(), cur=TB[k]||SC_CLS.Other;
     if(!S.settings.scenSens)S.settings.scenSens={};
     const o=Object.assign({eq:cur.eq,rate:cur.rate,infl:cur.infl},S.settings.scenSens[k]||{});
-    o[inp.getAttribute('data-scf')]=num(inp.value);
+    const f=inp.getAttribute('data-scf');
+    o[f]=scSensValue(k,f,inp.value);
     S.settings.scenSens[k]=o;
     save(); renderScenarios();
     toast('Sensitivity of «'+k+'» updated','ok');
@@ -11933,7 +11971,7 @@ function rulesChange3m(pts,nowMs,cfg){
   const P=(pts||[]).filter(p=>p&&isFinite(p.t)&&isFinite(p.twr)).slice().sort((a,b)=>a.t-b.t);
   if(P.length<2)return rlBox('na','Storico insufficiente: servono almeno due punti');
   const last=P[P.length-1];
-  if(nowMs-last.t>31*RL_DAY)return rlBox('na','Storico non aggiornato: l\'ultimo punto è del '+fmtDate(isoOf(last.t)));
+  if(nowMs-last.t>31*RL_DAY)return rlBox('na','Storico non aggiornato: l\'ultimo punto è del '+fmtDate(last.t));
   const ref=nowMs-90*RL_DAY;
   let base=null;
   P.slice(0,-1).forEach(p=>{ if(!base||Math.abs(p.t-ref)<Math.abs(base.t-ref))base=p; });
@@ -12789,7 +12827,7 @@ function renderWatchlist(){
         PTIER_COLORS[tr]+'"></span>'+esc(tr)+'</span>':'')+
       /* aggiunto da Ideal portfolio con "Apply targets" */
       (w.src==='ideal'?'<span class="badge sm" title="Added from the ideal portfolio">Ideal</span>':'');
-    return '<tr data-id="'+w.id+'" class="clk">'+
+    return '<tr data-id="'+esc(w.id)+'" class="clk">'+
       '<td><div class="tk">'+avatarHTML(w)+
         '<div class="tk-tx"><div class="t1"'+(normAlias(w.alias)&&w.ticker&&normAlias(w.alias)!==w.ticker?' title="'+esc(w.ticker)+'"':'')+'>'+
           esc(normAlias(w.alias)||w.ticker||'—')+'</div>'+
@@ -12806,7 +12844,7 @@ function renderWatchlist(){
       rotCell(w)+
       '<td class="num">'+(w.targetWeight!=null&&w.targetWeight!==''?nf(num(w.targetWeight),1)+'%':'<span class="cellsub">–</span>')+'</td>'+
       '<td class="num hide-xs mask">'+(amount?money0(amount):'<span class="cellsub">–</span>')+'</td>'+
-      '<td><button class="rowbtn" data-wedit="'+w.id+'" title="Edit">'+ic('edit',15)+'</button></td>'+
+      '<td><button class="rowbtn" data-wedit="'+esc(w.id)+'" title="Edit">'+ic('edit',15)+'</button></td>'+
     '</tr>';
   }).join('');
 }
@@ -12957,15 +12995,15 @@ function renderDividends(){
       '<div class="rb-cat"><span class="dot" style="background:'+PAL[i%PAL.length]+'"></span>'+
         '<span class="nm">'+esc(tkLabel(p))+'</span></div>'+
       '<div class="rb-num mask">'+money0(p._value)+'</div>'+
-      '<div><input class="rb-in" data-divid="'+p.id+'" type="text" inputmode="decimal" value="'+fnum(num(p.yield)||0)+'"></div>'+
-      '<div class="rb-act num mask'+(inc>0?' up':'')+'" id="dinc-'+p.id+'">'+money0(inc)+'</div>'+
+      '<div><input class="rb-in" data-divid="'+esc(p.id)+'" type="text" inputmode="decimal" value="'+fnum(num(p.yield)||0)+'"></div>'+
+      '<div class="rb-act num mask'+(inc>0?' up':'')+'" id="dinc-'+esc(p.id)+'">'+money0(inc)+'</div>'+
     '</div>';
   }).join('');
   $$('#dRows input[data-divid]').forEach(inp=>inp.addEventListener('input',()=>{
     const id=inp.getAttribute('data-divid');
     const p=S.positions.filter(x=>x.id===id)[0]; if(!p)return;
     p.yield=num(inp.value); save();
-    const cell=$('#dinc-'+id);
+    const cell=document.getElementById('dinc-'+id);
     if(cell)cell.textContent=money0(annualIncome(p));
     updateDiv(); renderDivCalendar();
   }));
@@ -13367,7 +13405,7 @@ Chart.lines=function(host,seriesList,opt){
     cur.setAttribute('opacity','1');
     cur.querySelector('line').setAttribute('x1',X(bt)); cur.querySelector('line').setAttribute('x2',X(bt));
     tip.classList.add('on');
-    tip.innerHTML='<div class="d">'+esc(fmtDate(new Date(bt).toISOString()))+'</div>'+
+    tip.innerHTML='<div class="d">'+esc(fmtDate(bt))+'</div>'+
       live.map(s=>{
         const p=s.pts.filter(q=>q.t===bt&&q.v!=null)[0];
         return p?'<div class="v" style="display:flex;gap:8px;align-items:center">'+
@@ -14811,7 +14849,7 @@ function renderGoals(){
         '<div class="goal-nm"><div class="n">'+esc(g.name||'Goal')+'</div>'+
           '<div class="d">'+esc(modeLbl)+'</div></div>'+
         '<span class="badge '+st.cls+'">'+esc(st.label)+'</span>'+
-        '<div class="goal-acts"><button class="rowbtn" data-gedit="'+g.id+'" title="Edit">'+ic('edit',15)+'</button></div>'+
+        '<div class="goal-acts"><button class="rowbtn" data-gedit="'+esc(g.id)+'" title="Edit">'+ic('edit',15)+'</button></div>'+
       '</div>'+
       '<div class="goal-val"><span class="cur num mask">'+money0(cur)+'</span>'+
         '<span class="tgt mask">of '+money0(target)+'</span></div>'+
@@ -15459,7 +15497,9 @@ function pullCloud(){
     .then(rows=>(rows&&rows[0]&&rows[0].payload)?rows[0].payload:null);
 }
 function pushCloud(){
-  if(!syncOn())return Promise.resolve();
+  /* durante la lettura del cloud (syncPull) non si scrive: si sovrascriverebbe
+     quello che si sta per leggere. Alla fine syncPull manda lui lo stato locale */
+  if(!syncOn()||syncPulling)return Promise.resolve();
   const body=[{id:sync.pid||'main',payload:S,updated_at:new Date().toISOString()}];
   return fetch(cleanUrl(sync.url)+'/rest/v1/portfolio_data',{
       method:'POST',
@@ -15488,15 +15528,33 @@ function applyRemote(remote){
      riaggiornano. Con un giro in volo esce subito e ci pensa il suo rilancio. */
   if(activeCount())refreshPrices(true);
 }
+/* Lettura del cloud all'avvio e a Connect: decide se vince il cloud (lo
+   applica, true) o lo stato locale (lo manda, false). Il confronto usa
+   l'updatedAt che S aveva PRIMA della lettura: save() lo porta ad adesso, e
+   all'avvio il giro dei prezzi servito dalla cache salvava prima che il cloud
+   rispondesse. I dati locali sembravano così più recenti di una modifica
+   fatta davvero su un altro dispositivo, e la sovrascrivevano. Finché la
+   lettura è in corso pushCloud non scrive; dopo SYNC_PULL_MS senza risposta
+   si rinuncia, come a cloud irraggiungibile. */
+let syncPulling=false;
+const SYNC_PULL_MS=15000;
+function syncPull(){
+  const local0=S.updatedAt||0;
+  let timer=null;
+  syncPulling=true;
+  const done=()=>{ syncPulling=false; clearTimeout(timer); };
+  const late=new Promise((_,no)=>{ timer=setTimeout(()=>no(new Error('timeout')),SYNC_PULL_MS); });
+  return Promise.race([pullCloud(),late]).then(remote=>{
+    done();
+    if(remote&&(!local0||(remote.updatedAt||0)>local0)){ applyRemote(remote); return true; }
+    pushCloud(); return false;
+  },e=>{ done(); throw e; });
+}
 function syncOnStartup(){
   if(!syncOn())return;
   setSyncStatus('Syncing…');
-  pullCloud().then(remote=>{
-    if(remote&&(!S.updatedAt||(remote.updatedAt||0)>S.updatedAt)){
-      applyRemote(remote);
-      setSyncStatus('Data updated from the cloud.');
-      toast('Data loaded from the cloud','ok');
-    }else pushCloud();
+  syncPull().then(got=>{
+    if(got){ setSyncStatus('Data updated from the cloud.'); toast('Data loaded from the cloud','ok'); }
   }).catch(()=>setSyncStatus('Cloud unreachable: using local data.'));
 }
 function fillSyncForm(){
@@ -15511,12 +15569,9 @@ function syncConnect(){
   if(!u||!k){ setSyncStatus('Enter URL and key to connect.'); return; }
   sync.url=u; sync.key=k; sync.pid=pid; persistSync(); updateCloudBadge();
   setSyncStatus('Connecting…');
-  pullCloud().then(remote=>{
-    if(remote&&(!S.updatedAt||(remote.updatedAt||0)>S.updatedAt)){
-      applyRemote(remote); setSyncStatus('Connected: data loaded from the cloud.'); toast('Data loaded from the cloud','ok');
-    }else{
-      pushCloud(); setSyncStatus('Connected: local data sent to the cloud.'); toast('Connected to Supabase','ok');
-    }
+  syncPull().then(got=>{
+    if(got){ setSyncStatus('Connected: data loaded from the cloud.'); toast('Data loaded from the cloud','ok'); }
+    else{ setSyncStatus('Connected: local data sent to the cloud.'); toast('Connected to Supabase','ok'); }
   }).catch(()=>setSyncStatus('Configuration saved, but Supabase is not responding. Check URL, key and connection.'));
 }
 function syncDisconnect(){
@@ -15536,10 +15591,19 @@ function markEmpty(){ document.body.classList.toggle('pf-empty',!S.positions.len
 /* "Prova con i dati di esempio": posizioni da perdere non ce ne sono, quindi
    niente conferma. Watchlist, obiettivi, target, storico e registro delle
    decisioni (Regole) però demoData() li sostituisce: se ce ne sono, si chiede. */
+/* Quanti dati, posizioni escluse, demoData() sostituirebbe in st: watchlist,
+   obiettivi, snapshot, target e registro delle decisioni. Pura. */
+function demoOtherData(st){
+  st=st||{};
+  return (st.watchlist||[]).length+(st.goals||[]).length+(st.history||[]).length+Object.keys(st.targets||{}).length+
+    (st.rulesLog||[]).length;
+}
+/* "Load sample data" delle Impostazioni: si chiede anche a zero posizioni se
+   c'è altro da perdere (prima la conferma guardava solo le posizioni, e
+   watchlist, obiettivi e storico sparivano in silenzio) */
+const demoNeedsConfirm=st=>!!((st&&st.positions||[]).length||demoOtherData(st));
 function welcomeDemo(){
-  const altro=(S.watchlist||[]).length+(S.goals||[]).length+(S.history||[]).length+Object.keys(S.targets||{}).length+
-    (S.rulesLog||[]).length;
-  if(altro&&!confirm('Load the sample data? It replaces the watchlist, goals, targets, history and decision log you have entered.'))return;
+  if(demoOtherData(S)&&!confirm('Load the sample data? It replaces the watchlist, goals, targets, history and decision log you have entered.'))return;
   demoData();
 }
 /* "Importa il CSV del tuo broker": Impostazioni, alla card di importazione
@@ -16351,7 +16415,7 @@ function wire(){
   });
   $('#btnAdd').addEventListener('click',()=>openPos(null));
   $('#btnDemo').addEventListener('click',()=>{
-    if(S.positions.length&&!confirm('Replace the current data with the sample data?'))return;
+    if(demoNeedsConfirm(S)&&!confirm('Replace the current data with the sample data? Positions, watchlist, goals, targets, history and decision log will be replaced.'))return;
     demoData();
   });
   /* --- benvenuto, a portafoglio vuoto --- */
