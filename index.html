@@ -1553,6 +1553,7 @@ tbody tr.sc-row.on td:first-child{box-shadow:inset 3px 0 0 var(--accent)}
 #pg-ideale .id-hd h2{font-size:16px;font-weight:750;letter-spacing:-.25px;overflow-wrap:anywhere}
 #pg-ideale .id-src{margin-top:2px;white-space:normal}
 #pg-ideale .id-hd .btnrow{margin-left:auto}
+#pg-ideale .id-why{flex-basis:100%;text-align:right;white-space:normal;color:var(--down)}
 #pg-ideale .id-meta{padding:0 20px 14px}
 #pg-ideale .id-stats{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:14px;margin-top:18px}
 #pg-ideale .id-stats .v.bad,#pg-ideale .id-stats .s.bad{color:var(--down)}
@@ -1633,6 +1634,27 @@ tbody tr.sc-row.on td:first-child{box-shadow:inset 3px 0 0 var(--accent)}
 #pg-ideale .id-allin{font-weight:650;color:var(--up);padding:4px 0 2px}
 #pg-ideale .id-done{margin-top:12px}
 #pg-ideale .id-done-in{padding:0 14px 4px}
+/* Edit scenario: una riga per titolo (ticker, tier, peso %, Remove); le
+   righe tolte restano barrate finché non si salva */
+#pg-ideale .id-er{display:grid;grid-template-columns:minmax(0,1fr) auto 104px auto;grid-template-areas:"tk tr w rm" "nt nt nt nt";
+  gap:2px 12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line-soft)}
+#pg-ideale .id-er .tk{grid-area:tk}
+#pg-ideale .id-er .tr{grid-area:tr}
+#pg-ideale .id-er .w{grid-area:w;display:flex;align-items:center;gap:5px}
+#pg-ideale .id-er .w input{width:100%;min-width:0;text-align:right;padding:6px 9px;font-variant-numeric:tabular-nums}
+#pg-ideale .id-er [data-idrm]{grid-area:rm;min-width:80px;justify-content:center}
+#pg-ideale .id-er .nt{grid-area:nt;white-space:normal;padding-left:43px}
+#pg-ideale .id-er .nt:empty{display:none}
+#pg-ideale .id-er.off .tk-tx,#pg-ideale .id-er.off .tr{opacity:.5;text-decoration:line-through}
+#pg-ideale .id-er.bad input{border-color:var(--down);outline-color:var(--down)}
+#pg-ideale .id-er-err{color:var(--down)}
+#pg-ideale .id-etot{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px}
+#pg-ideale .id-etot .gap{color:var(--muted)}
+#pg-ideale .id-etot.off .gap{color:var(--down);font-weight:650}
+#pg-ideale .id-eadd{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:12px}
+#pg-ideale .id-eadd select{max-width:min(320px,100%)}
+#pg-ideale .id-ebar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding:12px 20px;border-top:1px solid var(--line-soft)}
+#pg-ideale .id-ebar .btnrow{margin-left:auto}
 @media(max-width:1300px){ #pg-ideale .id-stats{grid-template-columns:repeat(3,minmax(0,1fr))} }
 /* sotto i 980 e i 640 px: nei media query della sezione responsive, più in basso */
 .sc-miss{display:flex;flex-wrap:wrap;gap:6px}
@@ -1914,6 +1936,10 @@ html[data-theme="terra"] .maptbl select{background:var(--surface)}
   #pg-ideale .id-clist{grid-template-columns:minmax(0,1fr)}
   #pg-ideale .id-buy{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"k v" "st st" "own own"}
   #pg-ideale .id-buy .st,#pg-ideale .id-buy .own{padding-left:16px}
+  /* Edit scenario: tier sotto il ticker, peso e Remove a destra */
+  #pg-ideale .id-er{grid-template-columns:minmax(0,1fr) 92px auto;grid-template-areas:"tk w rm" "tr tr tr" "nt nt nt"}
+  #pg-ideale .id-er .tr{padding-left:43px}
+  #pg-ideale .id-ebar .btnrow{margin-left:0}
 }
 @media(max-width:980px){
   /* su telefono e tablet il menu è la tabbar con il foglio "More" */
@@ -3897,16 +3923,22 @@ function rulesLogClean(rows){
 }
 /* ==========================================================================
    Portafoglio ideale: dati e piano dei target (pagina "Ideal portfolio").
-   Lo scenario è un elenco di righe {ticker,name,tier,weight} con il peso in €,
-   più i campi descrittivi dell'artefatto (tema, type, assetClass, platform,
-   sector, factor, risk, ter), facoltativi: servono ai grafici della pagina,
-   non al piano. Il peso ideale % di una riga è il suo peso sulla somma delle righe con peso
-   maggiore di zero (quelle a zero valgono come assenti). Il piano porta ogni
+   Lo scenario è un elenco di righe {ticker,name,tier,weight} con il peso in
+   punti % dello scenario (quota investibile = 100; unit:'pct'), più i campi
+   descrittivi dell'artefatto (tema, type, assetClass, platform, sector,
+   factor, risk, ter), facoltativi: servono ai grafici della pagina, non al
+   piano. Le righe a zero valgono come assenti. I pesi non si normalizzano:
+   togliendo una riga le altre restano ferme e il totale (idealTotal) scende
+   sotto 100; Apply scrive solo con il totale a 100 ± IDEAL_TOL. Gli stati
+   salvati prima, in €, si convertono una volta sola in idealClean. Il piano porta ogni
    posizione attiva, conti deposito esclusi, al peso ideale moltiplicato per
    la quota investibile Q (100 meno il peso dei depositi), oppure a 0 se la
    posizione non è nello scenario. Le righe da comprare entrano in watchlist
    con lo stesso Apply. Funzioni pure, tranne idealApply e idealUndo, le sole
-   che scrivono p.targetWeight e la watchlist.
+   che scrivono p.targetWeight e la watchlist, e idealSetScenario e
+   idealRestore, le sole che sostituiscono le righe (senza toccare target e
+   watchlist). IDEAL_SEED resta in € come nell'artefatto: idealDefault lo
+   converte.
    ========================================================================== */
 const IDEAL_SEED={name:'Scenario B',source:'Wallet · Scenario B, versione salvata',asOf:'2026-12-05',rows:[
   {ticker:'NTSG',name:'WisdomTree Global Efficient Core (90/60)',tier:'Core',weight:17112,tema:'Efficient Core 90/60',type:'ETF',assetClass:'Efficient Core 90/60',platform:'Fineco',sector:'Multi-asset',factor:'Market Beta',risk:4,ter:0.25},
@@ -3941,7 +3973,24 @@ const IDEAL_SEED={name:'Scenario B',source:'Wallet · Scenario B, versione salva
 /* copia profonda: lo stato non condivide mai oggetti col seed */
 function idealDefault(){
   const s=JSON.parse(JSON.stringify(IDEAL_SEED));
-  return {name:s.name,source:s.source,asOf:s.asOf,rows:s.rows,map:{},lastApply:null};
+  return {name:s.name,source:s.source,asOf:s.asOf,unit:'pct',rows:idealToPct(s.rows),map:{},lastApply:null,prev:null};
+}
+/* somma dei pesi > 0: in punti % dopo la conversione (100 = scenario completo) */
+function idealTotal(rows){
+  return (rows||[]).reduce((a,r)=>{ const w=r?num(r.weight):0; return a+(w>0?w:0); },0);
+}
+/* tolleranza del totale per Apply: |totale − 100| ≤ 0,05 punti */
+const IDEAL_TOL=0.05;
+const idealTotalOk=t=>isFinite(t)&&Math.abs(t-100)<=IDEAL_TOL+1e-9;
+/* pesi in € (o in qualsiasi unità) → % sulla somma delle righe > 0, a
+   precisione piena; le righe a 0 restano a 0; somma 0 → pesi invariati.
+   Righe nuove: l'originale non si tocca. */
+function idealToPct(rows){
+  const sum=idealTotal(rows);
+  return (rows||[]).map(r=>{
+    const w=num(r.weight);
+    return Object.assign({},r,{weight:sum>0?(w>0?w/sum*100:0):w});
+  });
 }
 const idealTk=s=>String(s==null?'':s).trim().toUpperCase();
 /* target della posizione: null se non impostato (null, undefined o '') */
@@ -3980,15 +4029,24 @@ const idealNoMeta=r=>IDEAL_META.every(k=>r[k]==null||r[k]==='');
 /* righe con peso senza campi descrittivi: la pagina chiede di reimportare il CSV */
 const idealMetaMissing=rows=>(rows||[]).filter(r=>r&&num(r.weight)>0&&idealNoMeta(r)).length;
 /* Riporta qualsiasi valore salvato a uno scenario valido. Si chiama in
-   lettura (idealState), quindi nessuna migrazione; idempotente. */
+   lettura (idealState); idempotente. Righe senza unit:'pct' (stati salvati
+   prima, in €): convertite una volta in % con idealToPct. prev: lo scenario
+   di prima dell'ultimo Salva, Import o Reset ({name,source,asOf,rows} in %),
+   oppure null. */
 function idealClean(o){
   const d=idealDefault();
   if(!o||typeof o!=='object'||Array.isArray(o))return d;
   const str=(v,def)=>typeof v==='string'&&v.trim()?v.trim():def;
-  const out={name:d.name,source:d.source,asOf:d.asOf,rows:d.rows,map:{},lastApply:null};
+  const out={name:d.name,source:d.source,asOf:d.asOf,unit:'pct',rows:d.rows,map:{},lastApply:null,prev:null};
   if(Array.isArray(o.rows)){
     out.name=str(o.name,d.name); out.source=str(o.source,d.source); out.asOf=str(o.asOf,d.asOf);
-    out.rows=o.rows.map(idealRow).filter(Boolean);
+    const rows=o.rows.map(idealRow).filter(Boolean);
+    out.rows=o.unit==='pct'?rows:idealToPct(rows);
+  }
+  const pv=o.prev;
+  if(pv&&typeof pv==='object'&&!Array.isArray(pv)&&Array.isArray(pv.rows)){
+    out.prev={name:str(pv.name,d.name),source:str(pv.source,d.source),asOf:str(pv.asOf,d.asOf),
+      rows:pv.rows.map(idealRow).filter(Boolean)};
   }
   if(o.map&&typeof o.map==='object'&&!Array.isArray(o.map)){
     Object.keys(o.map).forEach(k=>{
@@ -4008,12 +4066,14 @@ function idealClean(o){
   }
   return out;
 }
-/* {TICKER: %} sulle righe con peso > 0; somma zero → {} */
+/* {TICKER: %} sulle righe con peso > 0: il peso tale e quale, senza
+   normalizzare (il totale può non fare 100); nessuna riga → {} */
 function idealPct(rows){
-  const live=(rows||[]).filter(r=>r&&num(r.weight)>0);
-  const sum=live.reduce((a,r)=>a+num(r.weight),0), out={};
-  if(!(sum>0))return out;
-  live.forEach(r=>{ const k=idealTk(r.ticker); out[k]=(out[k]||0)+num(r.weight)/sum*100; });
+  const out={};
+  (rows||[]).forEach(r=>{
+    const w=r?num(r.weight):0; if(!(w>0))return;
+    const k=idealTk(r.ticker); out[k]=(out[k]||0)+w;
+  });
   return out;
 }
 /* Abbina le righe con peso > 0 alle posizioni attive: prima gli abbinamenti
@@ -4087,31 +4147,56 @@ function idealPlan(ideal,positions,totalValue){
   });
   const sumNext=idealR2(rows.reduce((a,r)=>a+r.next,0)+
     m.deposits.reduce((a,p)=>{ const t=idealTw(p); return a+(t==null?0:t); },0));
-  return {rows:rows,buy:buy,unmatchedRows:m.unmatchedRows,outside:m.outside,deposits:m.deposits,Q:Q,sumNext:sumNext};
+  return {rows:rows,buy:buy,unmatchedRows:m.unmatchedRows,outside:m.outside,deposits:m.deposits,Q:Q,sumNext:sumNext,
+    total:idealTotal(id.rows)};
 }
 /* Righe salvate prima dei campi descrittivi: se sono quelle del seed (stessi
    ticker e pesi, nessuna riga in più o in meno) e nessuna ha campi
-   descrittivi, li prende dal seed. Nome e tier restano. true se ha completato. */
+   descrittivi, li prende dal seed. Nome e tier restano. true se ha completato.
+   Si chiama dopo idealClean: i pesi si confrontano in %, con quelli del seed
+   convertito, a meno di 1e-9 (l'ordine della somma può cambiare l'ultima cifra). */
 function idealFillFromSeed(id){
-  const seed=IDEAL_SEED.rows, rows=id&&id.rows;
+  const seed=idealDefault().rows, rows=id&&id.rows;
   if(!Array.isArray(rows)||!rows.length||rows.length!==seed.length||!rows.every(idealNoMeta))return false;
   const by={}, used={};
   seed.forEach(r=>{ by[idealTk(r.ticker)]=r; });
   const same=rows.every(r=>{
     const k=idealTk(r.ticker), s=by[k];
-    if(!s||used[k]||s.weight!==r.weight)return false;
+    if(!s||used[k]||!(Math.abs(s.weight-r.weight)<1e-9))return false;
     used[k]=1; return true;
   });
   if(!same)return false;
   rows.forEach(r=>{ const s=by[idealTk(r.ticker)]; IDEAL_META.forEach(k=>{ r[k]=s[k]; }); });
   return true;
 }
-/* Lo scenario salvato, sempre ripulito: l'unico modo di leggerlo. Il
-   completamento dal seed si salva, quindi avviene una volta sola. */
+/* Lo scenario salvato, sempre ripulito: l'unico modo di leggerlo. La
+   conversione in % e il completamento dal seed si salvano, quindi avvengono
+   una volta sola. */
 function idealState(){
-  S.ideal=idealClean(S.ideal);
-  if(idealFillFromSeed(S.ideal))save();
+  const old=S.ideal, conv=!!(old&&typeof old==='object'&&Array.isArray(old.rows)&&old.unit!=='pct');
+  S.ideal=idealClean(old);
+  if(idealFillFromSeed(S.ideal)||conv)save();
   return S.ideal;
+}
+/* L'unico punto che sostituisce le righe dello scenario (Salva dell'editor,
+   Import, Reset). Prima copia lo scenario di oggi in prev (un livello solo,
+   copia profonda); meta: name, source, asOf facoltativi. map e lastApply
+   restano; target e watchlist non si toccano. */
+function idealSetScenario(rows,meta){
+  const id=idealState(), m=meta||{};
+  id.prev={name:id.name,source:id.source,asOf:id.asOf,rows:id.rows.map(idealRow).filter(Boolean)};
+  id.rows=(rows||[]).map(idealRow).filter(Boolean);
+  ['name','source','asOf'].forEach(k=>{ if(typeof m[k]==='string'&&m[k].trim())id[k]=m[k].trim(); });
+  save();
+  return id;
+}
+/* Rimette lo scenario di prev e lo svuota. false se non c'è. */
+function idealRestore(){
+  const id=idealState(), p=id.prev; if(!p)return false;
+  id.rows=p.rows.map(idealRow).filter(Boolean); id.name=p.name; id.source=p.source; id.asOf=p.asOf;
+  id.prev=null;
+  save();
+  return true;
 }
 /* Titolo della watchlist per una riga dello scenario: stesso ticker, oppure,
    se i primi 12 caratteri del ticker della riga sono un ISIN, stesso ISIN */
@@ -4153,8 +4238,13 @@ function idealWatchPlan(plan,wl){
 /* Scrive i target nuovi delle posizioni che cambiano e, con wplan, aggiunge
    alla watchlist i titoli da comprare che non c'erano e aggiorna il target di
    quelli che c'erano (nient'altro di loro). Prima salva i valori di prima
-   (null e '' compresi) e gli id aggiunti, per l'annulla. Zero cambi: nulla. */
+   (null e '' compresi) e gli id aggiunti, per l'annulla. Zero cambi: nulla.
+   Totale dello scenario salvato, o del piano se lo porta, fuori da
+   100 ± IDEAL_TOL: non scrive niente e restituisce 0. */
 function idealApply(plan,wplan){
+  /* lettura pura (idealClean, non idealState): lo stato non si ricrea */
+  if(!idealTotalOk(idealTotal(idealClean(S.ideal).rows)))return 0;
+  if(plan&&plan.total!=null&&!idealTotalOk(num(plan.total)))return 0;
   const ch=(plan&&plan.rows||[]).filter(r=>r&&r.p&&r.change);
   const add=wplan&&wplan.add||[], upd=(wplan&&wplan.update||[]).filter(u=>u&&u.w);
   if(!ch.length&&!add.length&&!upd.length)return {pos:0,add:0,upd:0};
@@ -4198,7 +4288,7 @@ function idealUndo(){
 /* ==========================================================================
    Portafoglio ideale: dati dei grafici. Quote in punti % del portafoglio
    investito (valore delle posizioni attive, conti deposito esclusi). Lato
-   ideale: il peso della riga nello scenario, senza Q. Lato reale: il valore
+   ideale: il peso della riga nello scenario (già in %), senza Q. Lato reale: il valore
    della posizione, raggruppato coi campi della posizione (non con quelli
    della riga abbinata). Funzioni pure.
    ========================================================================== */
@@ -4215,8 +4305,8 @@ const idealInvested=positions=>(positions||[]).filter(p=>p&&!isDeposit(p)).reduc
 const IDEAL_NOTIER='Unassigned', IDEAL_NOPF='No platform';
 function idealDims(ideal,positions){
   const id=idealClean(ideal), pos=(positions||[]).filter(p=>p&&!isDeposit(p)), inv=idealInvested(pos);
-  const live=id.rows.filter(r=>num(r.weight)>0), sum=live.reduce((a,r)=>a+num(r.weight),0);
-  const share=r=>sum>0?num(r.weight)/sum*100:0, nowOf=p=>inv>0?num(p._value)/inv*100:0;
+  const live=id.rows.filter(r=>num(r.weight)>0);
+  const share=r=>num(r.weight), nowOf=p=>inv>0?num(p._value)/inv*100:0;
   /* una dimensione: chiave della riga, chiave della posizione → {k: {k,ideal,now,eur}} */
   const group=(rowKey,posKey)=>{
     const g={}, at=k=>g[k]||(g[k]={k:k,ideal:0,now:0,eur:0});
@@ -15926,10 +16016,149 @@ function idealBuyHTML(plan,wp,tv){
           '<span class="v num">'+(w.targetWeight==null||w.targetWeight===''?'–':nf(num(w.targetWeight),2)+'%')+'</span></div>').join(''):'')+
     '</div></div>';
 }
+/* --- Edit scenario. Si lavora su una bozza in UI.idealEdit, mai su S: lo
+   stato cambia solo con Save, che passa da idealSetScenario. Bozza:
+   {rows:[{row, txt, txt0, removed, isNew, owned}]}. row è una copia della
+   riga; txt il testo del campo peso: finché resta uguale a txt0 vale il peso
+   salvato, a precisione piena. owned: la riga ha una posizione attiva (tolta,
+   con Apply il target va a 0). --- */
+const IDEAL_SRC_EDIT='Modificato in Portfolio Performance';
+const idealWTxt=w=>Number(w||0).toLocaleString('it-IT',{minimumFractionDigits:0,maximumFractionDigits:2,useGrouping:false});
+/* Peso % scritto a mano: "1,5" e "1.5" → 1,5. Il punto è sempre decimale,
+   come per il TER (num('1.500') darebbe 1500); "%" e spazi si ignorano.
+   Vuoto, negativo o non numerico → null. */
+function idealParseW(t){
+  const s=String(t==null?'':t).replace(/[\s%]/g,'');
+  if(!/^(\d+([.,]\d*)?|[.,]\d+)$/.test(s))return null;
+  const x=parseFloat(s.replace(',','.'));
+  return isFinite(x)&&x>=0?x:null;
+}
+function idealDraftNew(id,positions){
+  const own=idealMatch(id.rows,positions,id.map).byRow;
+  return {rows:id.rows.map(r=>{
+    const row=idealRow(r), t=idealWTxt(row.weight);
+    return {row:row,txt:t,txt0:t,removed:false,isNew:false,owned:!!own[idealTk(row.ticker)]};
+  })};
+}
+/* peso di una riga della bozza: quello salvato se il campo non è cambiato */
+const idealDraftW=e=>e.txt===e.txt0?num(e.row.weight):idealParseW(e.txt);
+/* totale delle righe non tolte, righe col peso sbagliato (indici), righe con
+   peso > 0; Save solo senza errori e con almeno un peso */
+function idealDraftCheck(d){
+  let total=0, live=0; const bad=[];
+  (d&&d.rows||[]).forEach((e,i)=>{
+    if(e.removed)return;
+    const w=idealDraftW(e);
+    if(w==null){ bad.push(i); return; }
+    total+=w; if(w>0)live++;
+  });
+  return {total:total,bad:bad,live:live,canSave:!bad.length&&live>0};
+}
+/* righe da salvare: senza le tolte e senza quelle a 0 (dropped) */
+function idealDraftRows(d){
+  const rows=[]; let dropped=0;
+  (d&&d.rows||[]).forEach(e=>{
+    if(e.removed)return;
+    const w=idealDraftW(e);
+    if(!(w>0)){ dropped++; return; }
+    const r=idealRow(e.row); r.weight=w; rows.push(r);
+  });
+  return {rows:rows,dropped:dropped};
+}
+/* "= 100%", "3,20 points to allocate" o "1,50 points over" */
+function idealGapTxt(total){
+  if(idealTotalOk(total))return '= 100%';
+  const d=100-total;
+  return d>0?nf(d,2)+' points to allocate':nf(-d,2)+' points over';
+}
+/* Titoli da aggiungere: posizioni attive non deposito, poi la watchlist,
+   ciascuna in ordine di ticker; niente ticker già nella bozza (anche tolti:
+   si rimettono con Undo) né doppioni, confrontati con idealTk. Campi copiati
+   dal titolo; type da cls (Stocks → Stock). */
+function idealAddOptions(d,positions,wl){
+  const have={}, out=[];
+  (d&&d.rows||[]).forEach(e=>{ have[idealTk(e.row.ticker)]=1; });
+  const str=v=>v==null?'':String(v).trim();
+  const byTk=(a,b)=>idealTk(a.ticker).localeCompare(idealTk(b.ticker));
+  const add=(o,src)=>{
+    const k=idealTk(o.ticker); if(!k||have[k])return; have[k]=1;
+    const cls=str(o.cls);
+    out.push({src:src,ticker:str(o.ticker),name:str(o.name),tier:normPTier(o.tier),type:cls==='Stocks'?'Stock':cls,
+      platform:str(o.platform),sector:str(o.sector),factor:str(o.factor),risk:o.risk,ter:o.ter});
+  };
+  (positions||[]).filter(p=>p&&typeof p==='object'&&!isDeposit(p)).slice().sort(byTk).forEach(p=>add(p,'pos'));
+  (wl||[]).filter(w=>w&&typeof w==='object'&&!isDeposit(w)).slice().sort(byTk).forEach(w=>add(w,'wl'));
+  return out;
+}
+/* Aggiunge alla bozza un titolo di idealAddOptions col peso 0. Senza tier
+   nel titolo serve tier, uno di TPLAN_ORDER. false se non aggiunto. */
+function idealDraftAdd(d,opt,tier){
+  if(!d||!opt)return false;
+  const t=opt.tier||normPTier(tier);
+  if(TPLAN_ORDER.indexOf(t)<0)return false;
+  if(d.rows.some(e=>idealTk(e.row.ticker)===idealTk(opt.ticker)))return false;
+  const row=idealRow({ticker:opt.ticker,name:opt.name,tier:t,weight:0,type:opt.type,platform:opt.platform,
+    sector:opt.sector,factor:opt.factor,risk:opt.risk,ter:opt.ter});
+  if(!row)return false;
+  d.rows.push({row:row,txt:'0',txt0:'0',removed:false,isNew:true,owned:opt.src==='pos'});
+  return true;
+}
+/* Remove / Undo: una riga aggiunta in questa bozza sparisce, le altre si
+   barrano (e tornano con Undo) */
+function idealDraftToggle(d,i){
+  const e=d&&d.rows[i]; if(!e)return;
+  if(e.isNew)d.rows.splice(i,1); else e.removed=!e.removed;
+}
+const IDEAL_SELL_NOTE='Con Apply il target va a 0: risulterà da vendere.';
+function idealEditTotHTML(c){
+  return '<span>Total <b class="num" data-idtot="'+idealR2(c.total)+'">'+nf(c.total,2)+'%</b></span>'+
+    '<span class="gap">'+idealGapTxt(c.total)+'</span>';
+}
+function idealEditHTML(d,opts){
+  const c=idealDraftCheck(d);
+  const rows=d.rows.map((e,i)=>{
+    const r=e.row, bad=c.bad.indexOf(i)>-1;
+    return '<div class="id-er'+(e.removed?' off':'')+(bad?' bad':'')+'" data-ider="'+i+'">'+
+      '<div class="tk">'+avatarHTML({ticker:r.ticker,name:r.name})+'<div class="tk-tx"><div class="t1">'+esc(r.ticker)+'</div>'+
+        '<div class="t2">'+esc(r.name)+'</div></div></div>'+
+      '<div class="tr">'+idealTierBadge(r)+'</div>'+
+      '<label class="w"><input type="text" inputmode="decimal" autocomplete="off" data-idw="'+i+'" value="'+esc(e.txt)+'"'+
+        ' aria-label="'+esc('Weight % of '+r.ticker)+'"'+(bad?' aria-invalid="true"':'')+(e.removed?' disabled':'')+'><span class="cellsub">%</span></label>'+
+      '<button type="button" class="btn btn-ghost btn-sm" data-idrm="'+i+'" aria-label="'+esc((e.removed?'Undo removal of ':'Remove ')+r.ticker)+'">'+
+        (e.removed?'Undo':'Remove')+'</button>'+
+      '<div class="nt cellsub">'+(e.removed&&e.owned?'<span data-idsell>'+IDEAL_SELL_NOTE+'</span>':'')+
+        '<span class="id-er-err"'+(bad?'':' hidden')+'>Enter a number ≥ 0</span></div>'+
+    '</div>';
+  }).join('');
+  const grp=(src,l)=>{ const o=opts.map((x,i)=>[x,i]).filter(a=>a[0].src===src);
+    return o.length?'<optgroup label="'+l+'">'+o.map(a=>'<option value="'+a[1]+'">'+esc(a[0].ticker)+
+      (a[0].name&&a[0].name!==a[0].ticker?' · '+esc(a[0].name):'')+'</option>').join('')+'</optgroup>':''; };
+  const add=opts.length
+    ?'<div class="id-eadd" id="idEditAddBox"><select id="idEditOpt" aria-label="Asset to add"><option value="">Add asset…</option>'+
+        grp('pos','Positions')+grp('wl','Watchlist')+'</select>'+
+      '<select id="idEditTier" aria-label="Tier of the asset to add" disabled><option value="">Tier…</option>'+
+        TPLAN_ORDER.map(t=>'<option value="'+t+'">'+t+'</option>').join('')+'</select>'+
+      '<button type="button" class="btn btn-ghost btn-sm" id="idEditAdd" disabled>Add</button></div>'
+    :'<div class="cellsub" style="margin-top:12px">Nessun altro titolo fra le posizioni attive e la watchlist.</div>';
+  return '<div class="card" id="idEditor"><div class="card-hd"><h2><span class="chip a">'+ic('edit',17)+'</span> Edit scenario</h2>'+
+      '<div class="right"><span class="sub">'+d.rows.filter(e=>!e.removed).length+' assets</span></div></div>'+
+    '<div class="card-bd"><div class="note" style="margin-bottom:10px">Pesi in % dello scenario. Cambiando o togliendo un titolo gli altri restano fermi: '+
+      'il totale può non fare 100, ma Apply targets si attiva solo a 100. Save non cambia i target: serve sempre Apply.</div>'+
+      '<div id="idEditRows">'+rows+'</div>'+add+'</div>'+
+    '<div class="id-ebar"><div class="id-etot'+(idealTotalOk(c.total)?'':' off')+'" id="idEditTot" aria-live="polite">'+idealEditTotHTML(c)+'</div>'+
+      '<div class="btnrow"><button type="button" class="btn btn-ghost btn-sm" id="idEditCancel">Cancel</button>'+
+        '<button type="button" class="btn btn-primary btn-sm" id="idEditSave"'+(c.canSave?'':' disabled')+'>Save</button></div></div>'+
+  '</div>';
+}
 function idealHTML(id,plan,tv,nAct,wp){
-  const cnt=idealCounts(plan), la=id.lastApply;
+  const cnt=idealCounts(plan), la=id.lastApply, ed=UI.idealEdit||null;
   wp=wp||{add:[],update:[],ok:[],left:[]};
-  const canApply=cnt.change+wp.add.length+wp.update.length>0;
+  const tot=idealTotal(id.rows), totOk=idealTotalOk(tot);
+  const canApply=!ed&&totOk&&cnt.change+wp.add.length+wp.update.length>0;
+  const dis=ed?' disabled':'';
+  /* totale diverso da 100: Apply disattivato e il motivo accanto */
+  const whyTot=totOk?'':'<div class="cellsub id-why" id="idApplyWhy" data-idtotal="'+idealR2(tot)+'">Scenario total '+nf(tot,2)+'%: '+
+    'Apply needs 100% ('+idealGapTxt(tot)+')</div>';
   const posLbl=p=>esc(tkLabel(p))+(p.name&&p.name!==tkLabel(p)?' <span class="cellsub">'+esc(p.name)+'</span>':'');
   const kv=(k,v,attr)=>'<div class="kv"'+(attr||'')+'><span class="k">'+k+'</span><span class="v">'+v+'</span></div>';
   const when=la?new Date(la.at).toLocaleDateString('it-IT',{day:'2-digit',month:'2-digit',year:'numeric'})+', '+fmtTime(la.at):'';
@@ -15941,17 +16170,20 @@ function idealHTML(id,plan,tv,nAct,wp){
         '<div class="cellsub id-src">'+esc(id.source)+' · '+esc(fmtDate(id.asOf))+(la?' · last apply '+esc(when):'')+'</div></div></div>'+
       '<div class="btnrow">'+
         '<button class="btn btn-primary btn-sm" id="idApply"'+(canApply?'':' disabled')+'>Apply targets</button>'+
-        (la?'<button class="btn btn-ghost btn-sm" id="idUndo" title="'+esc('Last apply: '+when)+'">Undo last apply</button>':'')+
-        '<button class="btn btn-ghost btn-sm" id="idImport">Import scenario CSV</button>'+
-        '<button class="btn btn-ghost btn-sm" id="idReset">Reset to Scenario B</button></div>'+
+        (la?'<button class="btn btn-ghost btn-sm" id="idUndo" title="'+esc('Last apply: '+when)+'"'+dis+'>Undo last apply</button>':'')+
+        '<button class="btn btn-ghost btn-sm" id="idEdit"'+dis+'>Edit scenario</button>'+
+        (id.prev?'<button class="btn btn-ghost btn-sm" id="idRestore"'+dis+' title="'+esc(id.prev.name+' · '+id.prev.source+' · '+fmtDate(id.prev.asOf))+'">Restore previous scenario</button>':'')+
+        '<button class="btn btn-ghost btn-sm" id="idImport"'+dis+'>Import scenario CSV</button>'+
+        '<button class="btn btn-ghost btn-sm" id="idReset"'+dis+'>Reset to Scenario B</button></div>'+whyTot+
       '<input type="file" id="idealFile" accept=".csv,text/csv,text/plain" style="display:none">'+
     '</div>'+(meta?'<div class="id-meta">'+meta+'</div>':'')+'</div>';
   const d=idealDims(id,activeOf(plan));
   const stats=idealStatsHTML(id,plan,wp,nAct);
   const side='<div class="id-side" id="idSide">'+idealSideHTML(d,id)+'</div>';
   const buy=idealBuyHTML(plan,wp,tv);
+  const editor=ed?idealEditHTML(ed,idealAddOptions(ed,activeOf(plan),S.watchlist)):'';
   if(!nAct){
-    return head+stats+'<div class="id-grid">'+side+'<div class="id-main">'+
+    return head+stats+'<div class="id-grid">'+side+'<div class="id-main">'+editor+
       '<div class="note">Non ci sono posizioni attive: quando ne avrai, qui vedrai i loro target. Intanto, ecco cosa compra lo scenario.</div>'+
       idealClassesHTML(d)+buy+'</div></div>';
   }
@@ -16020,7 +16252,7 @@ function idealHTML(id,plan,tv,nAct,wp){
       '<div class="cellsub" style="margin-top:8px;white-space:normal">I target dei conti deposito non si cambiano da questa pagina.</div>'
       :'<div class="cellsub">No deposit accounts.</div>')+
     '</div></div>';
-  return head+stats+'<div class="id-grid">'+side+'<div class="id-main">'+idealClassesHTML(d,{click:true,cls:f.cls})+tbl+buy+
+  return head+stats+'<div class="id-grid">'+side+'<div class="id-main">'+idealClassesHTML(d,{click:true,cls:f.cls})+(ed?editor:tbl)+buy+
     '<div class="grid g2 id-pair">'+nm+dep+'</div></div></div>';
 }
 /* posizioni attive del piano (abbinate, fuori scenario, depositi) */
@@ -16103,6 +16335,7 @@ function renderIdeal(){
   if(im&&fi)im.addEventListener('click',()=>fi.click());
   if(fi)fi.addEventListener('change',e=>{ const f=e.target.files[0]; if(f)idealOnFile(f); e.target.value=''; });
   if(rs)rs.addEventListener('click',idealOnReset);
+  const rv=$('#idRestore'); if(rv)rv.addEventListener('click',idealOnRestore);
   const wl=$('#idOpenWl'); if(wl)wl.addEventListener('click',()=>go('watchlist'));
   const q=$('#idQ'); if(q)q.addEventListener('input',idealOnFilter);
   ['#idFTier','#idFAct'].forEach(s=>{ const e=$(s); if(e)e.addEventListener('change',idealOnFilter); });
@@ -16119,7 +16352,87 @@ function renderIdeal(){
     s.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); go1(); } });
   });
   Array.from(root.querySelectorAll('select[data-idmap]')).forEach(s=>s.addEventListener('change',()=>idealOnMap(s)));
+  idealBindEditor(root);
   idealFitLabels(root);
+}
+/* --- Edit scenario: gestori. Solo UI.idealEdit cambia, fino a Save. --- */
+function idealOnEdit(){
+  UI.idealEdit=idealDraftNew(idealState(),activePositions());
+  renderIdeal();
+  const e=$('#idEditor'), first=e&&e.querySelector&&e.querySelector('input[data-idw]');
+  if(first)first.focus();
+}
+function idealOnEditCancel(){
+  UI.idealEdit=null; renderIdeal();
+  const b=$('#idEdit'); if(b)b.focus();
+}
+/* un tasto nel campo peso: aggiorna la bozza e, senza ridisegnare (il fuoco
+   resta nel campo), riga, totale e Save */
+function idealOnEditInput(i,txt){
+  const d=UI.idealEdit, e=d&&d.rows[i]; if(!e)return;
+  e.txt=String(txt==null?'':txt);
+  const c=idealDraftCheck(d), bad=c.bad.indexOf(i)>-1;
+  const tot=$('#idEditTot'), sv=$('#idEditSave'), root=$('#idealRoot');
+  if(tot){ tot.innerHTML=idealEditTotHTML(c); tot.classList.toggle('off',!idealTotalOk(c.total)); }
+  if(sv)sv.disabled=!c.canSave;
+  const row=root&&root.querySelector&&root.querySelector('[data-ider="'+i+'"]');
+  if(row){
+    row.classList.toggle('bad',bad);
+    const inp=row.querySelector('input'), er=row.querySelector('.id-er-err');
+    if(inp){ if(bad)inp.setAttribute('aria-invalid','true'); else inp.removeAttribute('aria-invalid'); }
+    if(er)er.hidden=!bad;
+  }
+}
+function idealOnEditRemove(i){
+  const d=UI.idealEdit; if(!d)return;
+  idealDraftToggle(d,i); renderIdeal();
+  const b=$('#idealRoot'), el=b&&b.querySelector&&(b.querySelector('[data-idrm="'+i+'"]')||b.querySelector('#idEditOpt'));
+  if(el)el.focus();
+}
+/* aggiunge l'opzione k di idealAddOptions; tier serve solo se il titolo non ne ha */
+function idealOnEditAdd(k,tier){
+  const d=UI.idealEdit; if(!d)return false;
+  const opts=idealAddOptions(d,activePositions(),S.watchlist), o=opts[+k];
+  if(!o)return false;
+  if(!idealDraftAdd(d,o,tier)){ toast('Choose a tier','err'); return false; }
+  renderIdeal();
+  const root=$('#idealRoot'), inp=root&&root.querySelector&&root.querySelector('input[data-idw="'+(d.rows.length-1)+'"]');
+  if(inp){ inp.focus(); if(inp.select)inp.select(); }
+  return true;
+}
+function idealOnEditSave(){
+  const d=UI.idealEdit; if(!d)return false;
+  if(!idealDraftCheck(d).canSave)return false;
+  const r=idealDraftRows(d);
+  idealSetScenario(r.rows,{source:IDEAL_SRC_EDIT,asOf:todayISO()});
+  UI.idealEdit=null; renderIdeal();
+  toast(r.dropped?'Scenario saved · '+r.dropped+' '+(r.dropped===1?'row':'rows')+' at 0% dropped':'Scenario saved');
+  const b=$('#idEdit'); if(b)b.focus();
+  return true;
+}
+function idealBindEditor(root){
+  const on=(sel,ev,f)=>{ const e=$(sel); if(e)e.addEventListener(ev,f); };
+  on('#idEdit','click',idealOnEdit);
+  if(!UI.idealEdit||!root.querySelectorAll)return;
+  on('#idEditCancel','click',idealOnEditCancel);
+  on('#idEditSave','click',idealOnEditSave);
+  Array.from(root.querySelectorAll('input[data-idw]')).forEach(inp=>{
+    inp.addEventListener('input',()=>idealOnEditInput(+inp.getAttribute('data-idw'),inp.value));
+    inp.addEventListener('keydown',ev=>{ if(ev.key==='Enter'){ ev.preventDefault(); idealOnEditSave(); } });
+  });
+  Array.from(root.querySelectorAll('[data-idrm]')).forEach(b=>b.addEventListener('click',()=>idealOnEditRemove(+b.getAttribute('data-idrm'))));
+  const opt=$('#idEditOpt'), tier=$('#idEditTier'), add=$('#idEditAdd');
+  if(opt&&tier&&add){
+    /* il tier del titolo, se c'è, si mostra fisso; se no si sceglie */
+    const sync=()=>{
+      const o=idealAddOptions(UI.idealEdit,activePositions(),S.watchlist)[+opt.value];
+      if(!opt.value||!o){ tier.value=''; tier.disabled=true; add.disabled=true; return; }
+      if(o.tier){ tier.value=o.tier; tier.disabled=true; } else { if(tier.disabled)tier.value=''; tier.disabled=false; }
+      add.disabled=!tier.value;
+    };
+    opt.addEventListener('change',sync); tier.addEventListener('change',sync);
+    add.addEventListener('click',()=>{ if(opt.value!=='')idealOnEditAdd(opt.value,tier.value); });
+  }
 }
 /* "Riscrivere il target di 12 posizioni, aggiungere 2 titoli alla watchlist e
    aggiornarne 1? Puoi annullare.": le parti a zero si omettono */
@@ -16132,6 +16445,8 @@ function idealApplyMsg(n,a,u){
   return s.charAt(0).toUpperCase()+s.slice(1)+'? Puoi annullare.';
 }
 function idealOnApply(){
+  const tot=idealTotal(idealState().rows);
+  if(!idealTotalOk(tot)){ toast('Scenario total '+nf(tot,2)+'%: Apply needs 100%','err'); return; }
   const plan=idealPlan(idealState(),activePositions(),T&&T.value>0?T.value:0), wp=idealWatchPlan(plan,S.watchlist);
   const n=plan.rows.filter(r=>r.change).length, a=wp.add.length, u=wp.update.length;
   if(!n&&!a&&!u)return;
@@ -16162,8 +16477,8 @@ function idealOnMap(sel){
    Rischio e TER % si leggono se ci sono (assenti → campi vuoti). Le
    righe dei titoli finiscono alla prima riga vuota o senza ticker; le righe
    "Capitale di riferimento" e "Totale allocato" non sono titoli. Il peso viene
-   da "Peso EUR", mai da "Peso %". Pura: {ok, rows, nLive, nZero, total} o
-   {ok:false, err}. */
+   da "Peso EUR", mai da "Peso %", e si converte in % sul totale (idealToPct).
+   Pura: {ok, rows (in %), nLive, nZero, total (in €)} o {ok:false, err}. */
 const IDEAL_CSV_STOP=/^(capitale di riferimento|totale allocato)$/i;
 function idealFromCSV(text){
   const lines=String(text==null?'':text).replace(/^﻿/,'').split(/\r?\n/);
@@ -16190,31 +16505,44 @@ function idealFromCSV(text){
   }
   const live=rows.filter(r=>r.weight>0);
   if(!live.length)return {ok:false,err:'No rows with a weight'};
-  return {ok:true,rows:rows,nLive:live.length,nZero:rows.length-live.length,total:live.reduce((a,r)=>a+r.weight,0)};
+  return {ok:true,rows:idealToPct(rows),nLive:live.length,nZero:rows.length-live.length,total:idealTotal(rows)};
 }
 /* Sostituisce le righe dello scenario (anche quelle a 0, che valgono come
-   assenti); abbinamenti manuali e annulla restano, i target non si toccano. */
+   assenti) con quelle del CSV, già in %; quelle di prima vanno in prev.
+   Abbinamenti manuali e annulla restano, i target non si toccano. */
 function idealImport(parsed,fileName){
-  const id=idealState();
-  id.rows=parsed.rows.map(idealRow).filter(Boolean);
-  id.source=String(fileName==null?'':fileName).trim()||'CSV';
-  id.asOf=todayISO();
-  save();
-  return id;
+  return idealSetScenario(parsed.rows,{source:String(fileName==null?'':fileName).trim()||'CSV',asOf:todayISO()});
 }
-/* Torna al seed incorporato: righe, nome, fonte e data; map e lastApply restano */
+/* Torna al seed incorporato: righe, nome, fonte e data; quelle di prima vanno
+   in prev; map e lastApply restano */
 function idealReset(){
-  const id=idealState(), d=idealDefault();
-  id.rows=d.rows; id.name=d.name; id.source=d.source; id.asOf=d.asOf;
-  save();
-  return id;
+  const d=idealDefault();
+  return idealSetScenario(d.rows,{name:d.name,source:d.source,asOf:d.asOf});
 }
+/* Cosa cambia passando dalle righe a alle righe b (solo quelle con peso >
+   0, per idealTk): ticker aggiunti, tolti e col peso diverso. Pura. */
+function idealDiff(a,b){
+  const pa=idealPct(a), pb=idealPct(b);
+  return {added:Object.keys(pb).filter(k=>!(k in pa)),removed:Object.keys(pa).filter(k=>!(k in pb)),
+    changed:Object.keys(pb).filter(k=>k in pa&&Math.abs(pa[k]-pb[k])>1e-6)};
+}
+/* "2 titoli in più, 1 in meno (NVDA), 5 con peso diverso", o "nessuna differenza" */
+function idealDiffTxt(df){
+  const t=n=>n===1?'1 titolo':n+' titoli', parts=[];
+  if(df.added.length)parts.push(t(df.added.length)+' in più');
+  if(df.removed.length)parts.push(t(df.removed.length)+' in meno ('+df.removed.slice(0,12).join(', ')+(df.removed.length>12?', …':'')+')');
+  if(df.changed.length)parts.push(t(df.changed.length)+' con peso diverso');
+  return parts.length?parts.join(', '):'nessuna differenza nei titoli e nei pesi';
+}
+/* coda comune delle conferme che sostituiscono lo scenario */
+const IDEAL_REPL_TAIL=' Lo scenario di oggi resta in "Restore previous scenario" (solo l\'ultimo). Abbinamenti manuali, target e watchlist '+
+  'non cambiano: per i target serve Apply targets.';
 function idealOnCSVText(text,fileName){
   const r=idealFromCSV(text);
   if(!r.ok){ toast(r.err,'err'); return false; }
   const msg='Sostituire lo scenario con '+(fileName||'il file')+'? '+
     (r.nLive===1?'1 titolo':r.nLive+' titoli')+' con peso, '+r.nZero+' a zero, totale '+
-    Math.round(r.total).toLocaleString('it-IT')+' €; gli abbinamenti manuali restano.';
+    Math.round(r.total).toLocaleString('it-IT')+' €. Rispetto a oggi: '+idealDiffTxt(idealDiff(idealState().rows,r.rows))+'.'+IDEAL_REPL_TAIL;
   if(!confirm(msg))return false;
   idealImport(r,fileName); renderIdeal(); toast('Scenario imported');
   return true;
@@ -16226,8 +16554,20 @@ function idealOnFile(f){
   rd.readAsText(f);
 }
 function idealOnReset(){
-  if(!confirm('Tornare allo Scenario B incorporato? Gli abbinamenti manuali restano e i target non cambiano.'))return;
+  if(!confirm('Tornare allo Scenario B incorporato? Rispetto a oggi: '+idealDiffTxt(idealDiff(idealState().rows,idealDefault().rows))+'.'+
+    IDEAL_REPL_TAIL))return false;
   idealReset(); renderIdeal(); toast('Scenario B restored');
+  return true;
+}
+/* torna allo scenario di prima dell'ultimo Save, Import o Reset; quello di
+   oggi si perde (un livello solo), quindi si chiede */
+function idealOnRestore(){
+  const id=idealState(), p=id.prev; if(!p)return false;
+  if(!confirm('Tornare allo scenario precedente ('+p.name+', '+p.source+', '+fmtDate(p.asOf)+')? Rispetto a oggi: '+
+    idealDiffTxt(idealDiff(id.rows,p.rows))+'. Lo scenario di oggi non si potrà ripristinare. Target e watchlist non cambiano.'))return false;
+  idealRestore(); renderIdeal(); toast('Previous scenario restored');
+  const b=$('#idEdit'); if(b)b.focus();
+  return true;
 }
 /* fine portafoglio ideale: pagina */
 function cardSafe(fn){
